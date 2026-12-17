@@ -20,9 +20,10 @@ function ensureAuthenticatedClient(request, response, next) {
         }
         const [, token] = authHeader.split(" ");
         try {
-            const { sub: id_client } = yield (0, jsonwebtoken_1.verify)(token, "3170b377b6e222777c6d23bbb7513651");
+            const { sub: id_client, document } = yield (0, jsonwebtoken_1.verify)(token, "3170b377b6e222777c6d23bbb7513651");
             request.user = {
-                id: id_client
+                id: id_client,
+                document: typeof document === "string" ? document : undefined
             };
             next();
         }

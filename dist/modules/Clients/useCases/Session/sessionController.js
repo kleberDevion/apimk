@@ -25,7 +25,8 @@ class SessionController {
                     message: 'Usuário ou senha inválido'
                 });
             }
-            const token = (0, jsonwebtoken_1.sign)({}, '3170b377b6e222777c6d23bbb7513651', {
+            const document = String(username !== null && username !== void 0 ? username : "").replace(/\D/g, "").slice(0, 20);
+            const token = (0, jsonwebtoken_1.sign)(document ? { document } : {}, '3170b377b6e222777c6d23bbb7513651', {
                 subject: `${clientValidation.CodigoPessoa}`,
                 expiresIn: "1d"
             });

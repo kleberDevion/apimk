@@ -34,12 +34,14 @@ function getPool() {
     return pool;
 }
 function mapRow(row) {
+    var _a;
     const acceptedAt = row.accepted_at instanceof Date
         ? row.accepted_at.toISOString()
         : new Date(row.accepted_at).toISOString();
     return {
         id: row.id,
         clientId: row.client_id,
+        cpf: (_a = row.cpf) !== null && _a !== void 0 ? _a : null,
         termsVersion: row.terms_version,
         termsUrl: row.terms_url,
         action: row.action,
@@ -47,25 +49,18 @@ function mapRow(row) {
     };
 }
 function registerTermsAcceptanceRecord(input) {
+    var _a;
     return __awaiter(this, void 0, void 0, function* () {
         const client = getPool();
         const id = (0, crypto_1.randomUUID)();
         const inserted = yield client.query(`INSERT INTO client_terms_acceptances
-            (id, client_id, terms_version, terms_url, action)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (client_id, terms_version, action) DO NOTHING
-         RETURNING id, client_id, terms_version, terms_url, action, accepted_at`, [id, input.clientId, input.termsVersion, input.termsUrl, input.action]);
+            (id, client_id, cpf, terms_version, terms_url, action)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (client_id, terms_version, action)
+         DO UPDATE SET cpf = COALESCE(client_terms_acceptances.cpf, EXCLUDED.cpf)
+         RETURNING id, client_id, cpf, terms_version, terms_url, action, accepted_at`, [id, input.clientId, (_a = input.cpf) !== null && _a !== void 0 ? _a : null, input.termsVersion, input.termsUrl, input.action]);
         if (inserted.rows[0]) {
             return mapRow(inserted.rows[0]);
-        }
-        const existing = yield client.query(`SELECT id, client_id, terms_version, terms_url, action, accepted_at
-           FROM client_terms_acceptances
-          WHERE client_id = $1
-            AND terms_version = $2
-            AND action = $3
-          LIMIT 1`, [input.clientId, input.termsVersion, input.action]);
-        if (existing.rows[0]) {
-            return mapRow(existing.rows[0]);
         }
         throw new AppErrors_1.AppErrors("Não foi possível registrar o aceite dos termos.", 500);
     });

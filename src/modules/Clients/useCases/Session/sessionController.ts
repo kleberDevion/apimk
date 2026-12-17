@@ -19,10 +19,16 @@ class SessionController{
             })
         }
 
-        const token = sign({}, '3170b377b6e222777c6d23bbb7513651', {
-            subject: `${clientValidation.CodigoPessoa}`,
-            expiresIn: "1d"
-        })
+        const document = String(username ?? "").replace(/\D/g, "").slice(0, 20)
+
+        const token = sign(
+            document ? { document } : {},
+            '3170b377b6e222777c6d23bbb7513651',
+            {
+                subject: `${clientValidation.CodigoPessoa}`,
+                expiresIn: "1d"
+            }
+        )
 
         const result = {
             token

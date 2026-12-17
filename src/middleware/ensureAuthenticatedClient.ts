@@ -4,6 +4,7 @@ import {verify} from "jsonwebtoken";
 
 interface IPayload{
     sub: string;
+    document?: string;
 }
 export async function ensureAuthenticatedClient(request: Request, response: Response, next: NextFunction){
     const authHeader = request.headers.authorization;
@@ -14,9 +15,10 @@ export async function ensureAuthenticatedClient(request: Request, response: Resp
 
     const [, token] = authHeader.split(" ");
     try{
-        const {sub: id_client} = await verify(token, "3170b377b6e222777c6d23bbb7513651") as IPayload
+        const {sub: id_client, document} = await verify(token, "3170b377b6e222777c6d23bbb7513651") as IPayload
         request.user = {
-            id: id_client
+            id: id_client,
+            document: typeof document === "string" ? document : undefined
         }
         next();
     }

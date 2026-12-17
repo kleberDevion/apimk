@@ -5,6 +5,7 @@ import {AppErrors} from "../../../../errors/AppErrors";
 export interface TermsAcceptanceRecord {
     id: string;
     clientId: string;
+    cpf: string | null;
     termsVersion: string;
     termsUrl: string;
     action: string;
@@ -14,6 +15,7 @@ export interface TermsAcceptanceRecord {
 interface TermsAcceptanceRow extends QueryResultRow {
     id: string;
     client_id: string;
+    cpf: string | null;
     terms_version: string;
     terms_url: string;
     action: string;
@@ -53,6 +55,7 @@ function mapRow(row: TermsAcceptanceRow): TermsAcceptanceRecord {
     return {
         id: row.id,
         clientId: row.client_id,
+        cpf: row.cpf ?? null,
         termsVersion: row.terms_version,
         termsUrl: row.terms_url,
         action: row.action,
@@ -62,6 +65,7 @@ function mapRow(row: TermsAcceptanceRow): TermsAcceptanceRecord {
 
 export async function registerTermsAcceptanceRecord(input: {
     clientId: string;
+    cpf?: string | null;
     termsVersion: string;
     termsUrl: string;
     action: string;
@@ -71,29 +75,16 @@ export async function registerTermsAcceptanceRecord(input: {
 
     const inserted = await client.query<TermsAcceptanceRow>(
         `INSERT INTO client_terms_acceptances
-            (id, client_id, terms_version, terms_url, action)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (client_id, terms_version, action) DO NOTHING
-         RETURNING id, client_id, terms_version, terms_url, action, accepted_at`,
-        [id, input.clientId, input.termsVersion, input.termsUrl, input.action],
+            (id, client_id, cpf, terms_version, terms_url, action)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (client_id, terms_version, action)
+         DO UPDATE SET cpf = COALESCE(client_terms_acceptances.cpf, EXCLUDED.cpf)
+         RETURNING id, client_id, cpf, terms_version, terms_url, action, accepted_at`,
+        [id, input.clientId, input.cpf ?? null, input.termsVersion, input.termsUrl, input.action],
     );
 
     if (inserted.rows[0]) {
         return mapRow(inserted.rows[0]);
-    }
-
-    const existing = await client.query<TermsAcceptanceRow>(
-        `SELECT id, client_id, terms_version, terms_url, action, accepted_at
-           FROM client_terms_acceptances
-          WHERE client_id = $1
-            AND terms_version = $2
-            AND action = $3
-          LIMIT 1`,
-        [input.clientId, input.termsVersion, input.action],
-    );
-
-    if (existing.rows[0]) {
-        return mapRow(existing.rows[0]);
     }
 
     throw new AppErrors("Não foi possível registrar o aceite dos termos.", 500);

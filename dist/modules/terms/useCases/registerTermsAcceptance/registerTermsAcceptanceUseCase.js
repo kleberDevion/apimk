@@ -13,8 +13,15 @@ exports.RegisterTermsAcceptanceUseCase = void 0;
 const AppErrors_1 = require("../../../../errors/AppErrors");
 const termsAcceptanceStore_1 = require("./termsAcceptanceStore");
 const ALLOWED_ACTIONS = ["read_terms", "understood"];
+function normalizeCpf(value) {
+    if (typeof value !== "string") {
+        return null;
+    }
+    const digits = value.replace(/\D/g, "").slice(0, 20);
+    return digits || null;
+}
 class RegisterTermsAcceptanceUseCase {
-    execute({ clientId, termsVersion, termsUrl, action }) {
+    execute({ clientId, cpf, termsVersion, termsUrl, action }) {
         return __awaiter(this, void 0, void 0, function* () {
             if (!clientId) {
                 throw new AppErrors_1.AppErrors("Cliente não autenticado.", 401);
@@ -39,6 +46,7 @@ class RegisterTermsAcceptanceUseCase {
             }
             const acceptance = yield (0, termsAcceptanceStore_1.registerTermsAcceptanceRecord)({
                 clientId: String(clientId),
+                cpf: normalizeCpf(cpf),
                 termsVersion: termsVersion.trim(),
                 termsUrl: termsUrl.trim(),
                 action,

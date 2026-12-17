@@ -8,6 +8,7 @@ class RegisterTermsAcceptanceController {
         const registerTermsAcceptanceUseCase = new RegisterTermsAcceptanceUseCase();
         const acceptance = await registerTermsAcceptanceUseCase.execute({
             clientId: request.user.id,
+            cpf: request.user.document,
             termsVersion,
             termsUrl,
             action,

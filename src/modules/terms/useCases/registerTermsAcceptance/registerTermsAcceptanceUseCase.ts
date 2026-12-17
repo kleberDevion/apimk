@@ -5,13 +5,23 @@ const ALLOWED_ACTIONS = ["read_terms", "understood"];
 
 interface IRegisterTermsAcceptance {
     clientId: string;
+    cpf?: unknown;
     termsVersion: unknown;
     termsUrl: unknown;
     action: unknown;
 }
 
+function normalizeCpf(value: unknown): string | null {
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    const digits = value.replace(/\D/g, "").slice(0, 20);
+    return digits || null;
+}
+
 class RegisterTermsAcceptanceUseCase {
-    async execute({clientId, termsVersion, termsUrl, action}: IRegisterTermsAcceptance) {
+    async execute({clientId, cpf, termsVersion, termsUrl, action}: IRegisterTermsAcceptance) {
         if (!clientId) {
             throw new AppErrors("Cliente não autenticado.", 401);
         }
@@ -39,6 +49,7 @@ class RegisterTermsAcceptanceUseCase {
 
         const acceptance = await registerTermsAcceptanceRecord({
             clientId: String(clientId),
+            cpf: normalizeCpf(cpf),
             termsVersion: termsVersion.trim(),
             termsUrl: termsUrl.trim(),
             action,
