@@ -6,9 +6,10 @@
   "main": "dist/server.js",
   "license": "ISC",
   "scripts": {
-    "dev": "node scripts/start.mjs dev",
-    "build": "node scripts/start.mjs build",
-    "start": "node scripts/start.mjs start",
+    "dev": "node scripts/start.mjs dev -p 3001",
+    "build": "node scripts/start.mjs build -p 3001",
+    "start": "node scripts/start.mjs start -p 3001",
+    "compile": "node scripts/start.mjs build",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -7,13 +7,15 @@
  *   node scripts/start.mjs dev -p 3001     desenvolvimento com reload na porta escolhida
  *   node scripts/start.mjs start -p 3001   produção a partir de dist/ na porta escolhida
  *
- * Pelo npm, o jeito padrão é usar `--` antes das opções:
- *   npm run dev -- -p 3001
- *   npm run build -- -p 3001
- *   npm start -- -p 3001
+ * A porta fica definida direto nos scripts do package.json (3001). Para rodar, use:
+ *   npm run dev     desenvolvimento com reload na porta 3001
+ *   npm run build   compila e sobe a API na porta 3001
+ *   npm start       produção a partir de dist/ na porta 3001
+ *   npm run compile apenas compila para dist/, sem subir o servidor
  *
- * Também funciona `npm run dev -p 3001` / `npm run build -p 3001` / `npm start -p 3001`
- * (neste npm o `-p` é consumido e o número chega sozinho no script).
+ * Também dá para sobrescrever a porta pelo terminal, se precisar:
+ *   npm run dev -- -p 3002
+ *   npm start -- -p 3002
  *
  * Sem -p, usa a variável PORT do ambiente; se ela não existir, usa 3001.
  */
