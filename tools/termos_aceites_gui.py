@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Painel administrativo Tkinter dos Termos de Uso (PostgreSQL new_terms).
+"""Painel administrativo Tkinter do PostgreSQL new_terms (estilo phpMyAdmin).
 
-Cada CPF cadastrado em client_terms_acceptances verá o popup dos Termos de Uso
-enquanto accepted_at estiver NULL. Ao aceitar, os campos de aceite são
-preenchidos e o popup deixa de aparecer para aquele CPF.
+A barra lateral lista dinamicamente todas as tabelas do schema public: qualquer
+tabela nova aparece ao atualizar e pode ser aberta/visualizada. Para a tabela
+client_terms_acceptances continuam disponíveis as ações administrativas dos
+Termos de Uso:
 
-O painel permite:
   - listar e buscar CPFs cadastrados (pendentes e aceitos);
   - adicionar CPF manualmente;
   - remover CPF;
   - reabrir o aceite de um CPF (volta a ficar pendente);
   - abrir a URL dos termos do registro selecionado.
+
+As demais tabelas são exibidas em modo de visualização (até 500 linhas por
+carga), com busca no conteúdo carregado.
 
 Modos de conexão (combo "Ambiente"):
   - Local (.env): usa host/porta/credenciais de TERMS_DATABASE_URL do .env;
@@ -39,7 +42,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
-APP_TITLE = "Painel de Administração - Termos de Uso | Megalink"
+APP_TITLE = "Painel Administrativo - PostgreSQL new_terms | Megalink"
 SSH_HOST = os.environ.get("TERMS_SSH_HOST", "vps-megalink")
 REMOTE_DB_HOST = os.environ.get("TERMS_DB_REMOTE_HOST", "127.0.0.1")
 REMOTE_DB_PORT = int(os.environ.get("TERMS_DB_REMOTE_PORT", "5432"))
@@ -50,6 +53,10 @@ DEFAULT_TERMS_URL = (
     "https://cdn.megalink.net.br/contratos/"
     "TEXTO_NOTIFICACAO_DE_CLIENTES_MEGALINK.pdf"
 )
+
+DB_SCHEMA = "public"
+TERMS_TABLE = "client_terms_acceptances"
+GENERIC_ROW_LIMIT = 500
 
 ENV_LOCAL_LABEL = "Local (.env)"
 ENV_PROD_LABEL = "Produção (VPS via SSH)"
@@ -63,6 +70,18 @@ STATUS_LABELS = {
     "pending": "Pendente",
     "accepted": "Aceito",
 }
+
+TERMS_COLUMN_DEFS = [
+    # (tree_key, row_key, label, width, anchor)
+    ("status", "status", "Status", 85, tk.CENTER),
+    ("cpf", "cpf", "CPF", 135, tk.CENTER),
+    ("aceito_em", "aceito_em", "Aceito em", 135, tk.CENTER),
+    ("action", "action", "Ação", 100, tk.W),
+    ("terms_version", "terms_version", "Versão", 85, tk.CENTER),
+    ("terms_url", "terms_url", "URL dos termos", 260, tk.W),
+    ("criado_em", "criado_em", "Cadastrado em", 135, tk.CENTER),
+    ("id", "id", "Registro (UUID)", 240, tk.W),
+]
 
 
 def load_db_config(env_path: Path = ENV_PATH) -> dict:
@@ -179,7 +198,7 @@ class SshTunnel:
 
 
 class DatabaseConnection:
-    """Conexão com o banco de termos, local (.env) ou produção via túnel SSH."""
+    """Conexão com o banco new_terms, local (.env) ou produção via túnel SSH."""
 
     def __init__(self, db_config: dict, production: bool) -> None:
         self.db_config = db_config
@@ -246,6 +265,60 @@ class DatabaseConnection:
             raise RuntimeError(message)
 
         return result.stdout
+
+
+def quote_ident(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'
+
+
+def fetch_tables(connection: DatabaseConnection) -> list[str]:
+    sql = """
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_type = 'BASE TABLE'
+        ORDER BY table_name
+    """
+    output = connection.run(sql, csv_output=True)
+    return [row["table_name"] for row in csv.DictReader(io.StringIO(output))]
+
+
+def fetch_table_columns(connection: DatabaseConnection, table_name: str) -> list[dict]:
+    sql = """
+        SELECT column_name, data_type
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = :'table_name'
+        ORDER BY ordinal_position
+    """
+    output = connection.run(
+        sql,
+        variables={"table_name": table_name},
+        csv_output=True,
+    )
+    return [
+        {"name": row["column_name"], "data_type": row.get("data_type", "")}
+        for row in csv.DictReader(io.StringIO(output))
+    ]
+
+
+def fetch_table_count(connection: DatabaseConnection, table_name: str) -> int:
+    qualified = f'{quote_ident(DB_SCHEMA)}.{quote_ident(table_name)}'
+    sql = f"SELECT count(*)::bigint AS total FROM {qualified}"
+    output = connection.run(sql, csv_output=True)
+    return _parse_single_count(output, "total")
+
+
+def fetch_table_rows(
+    connection: DatabaseConnection,
+    table_name: str,
+    limit: int = GENERIC_ROW_LIMIT,
+) -> list[dict]:
+    qualified = f'{quote_ident(DB_SCHEMA)}.{quote_ident(table_name)}'
+    safe_limit = max(1, int(limit))
+    sql = f"SELECT * FROM {qualified} LIMIT {safe_limit}"
+    output = connection.run(sql, csv_output=True)
+    return list(csv.DictReader(io.StringIO(output)))
 
 
 def fetch_acceptances(connection: DatabaseConnection) -> list[dict]:
@@ -356,13 +429,21 @@ class TermsApp:
         self.db_config = db_config
         self.connection: DatabaseConnection | None = None
         self.connection_key: str | None = None
+        self.tables: list[str] = []
+        self.current_table: str | None = None
+        self.view_mode = "terms"
         self.rows: list[dict] = []
+        self.current_columns: list[str] = []
+        self.column_defs: list[tuple] = []
+        self._iid_rows: dict[str, dict] = {}
+        self._loaded_total = 0
+        self._generic_truncated = False
         self.auto_refresh_job: str | None = None
         self.refreshing = False
 
         root.title(APP_TITLE)
-        root.geometry("1220x640")
-        root.minsize(900, 480)
+        root.geometry("1380x680")
+        root.minsize(1000, 500)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.search_var = tk.StringVar()
@@ -371,6 +452,8 @@ class TermsApp:
         self.status_var = tk.StringVar(value="Carregando...")
         self.counts_var = tk.StringVar(value="")
         self.detail_var = tk.StringVar(value="")
+        self.sidebar_count_var = tk.StringVar(value="")
+        self.table_path_var = tk.StringVar(value="")
 
         self._build_ui()
 
@@ -390,14 +473,14 @@ class TermsApp:
 
         title = ttk.Label(
             header,
-            text="Painel de Administração · Termos de Uso",
+            text="Painel Administrativo · PostgreSQL new_terms",
             font=("TkDefaultFont", 14, "bold"),
         )
         title.pack(anchor=tk.W)
 
         subtitle = ttk.Label(
             header,
-            text="Banco new_terms · client_terms_acceptances · CPFs cadastrados aqui veem o popup até aceitarem",
+            text="Navegue pelas tabelas na barra lateral · client_terms_acceptances gerencia os CPFs do popup dos Termos de Uso",
             foreground="#555555",
         )
         subtitle.pack(anchor=tk.W, pady=(0, 10))
@@ -422,10 +505,81 @@ class TermsApp:
             foreground="#666666",
         ).pack(side=tk.LEFT)
 
-        self.counts_label = ttk.Label(env_bar, textvariable=self.counts_var, font=("TkDefaultFont", 10, "bold"))
+        self.counts_label = ttk.Label(
+            env_bar,
+            textvariable=self.counts_var,
+            font=("TkDefaultFont", 10, "bold"),
+        )
         self.counts_label.pack(side=tk.RIGHT)
 
-        toolbar = ttk.Frame(outer)
+        body = ttk.Frame(outer)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        sidebar = ttk.Frame(body, padding=(0, 0, 10, 0))
+        sidebar.pack(side=tk.LEFT, fill=tk.Y)
+        sidebar.configure(width=230)
+        sidebar.pack_propagate(False)
+
+        sidebar_header = ttk.Label(
+            sidebar,
+            text=f"Tabelas ({DB_SCHEMA})",
+            font=("TkDefaultFont", 11, "bold"),
+        )
+        sidebar_header.pack(anchor=tk.W)
+
+        self.sidebar_count_label = ttk.Label(
+            sidebar,
+            textvariable=self.sidebar_count_var,
+            foreground="#666666",
+        )
+        self.sidebar_count_label.pack(anchor=tk.W, pady=(0, 6))
+
+        sidebar_list_frame = ttk.Frame(sidebar)
+        sidebar_list_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.tables_listbox = tk.Listbox(
+            sidebar_list_frame,
+            exportselection=False,
+            activestyle="dotbox",
+            font=("TkDefaultFont", 10),
+            selectbackground="#2563eb",
+            selectforeground="#ffffff",
+            highlightthickness=1,
+            relief=tk.SOLID,
+            borderwidth=1,
+        )
+        sidebar_scroll = ttk.Scrollbar(
+            sidebar_list_frame,
+            orient=tk.VERTICAL,
+            command=self.tables_listbox.yview,
+        )
+        self.tables_listbox.configure(yscrollcommand=sidebar_scroll.set)
+        self.tables_listbox.grid(row=0, column=0, sticky="nsew")
+        sidebar_scroll.grid(row=0, column=1, sticky="ns")
+        sidebar_list_frame.rowconfigure(0, weight=1)
+        sidebar_list_frame.columnconfigure(0, weight=1)
+        self.tables_listbox.bind("<<ListboxSelect>>", self._on_table_select)
+
+        sidebar_hint = ttk.Label(
+            sidebar,
+            text="Novas tabelas aparecem ao atualizar (F5).",
+            foreground="#666666",
+            wraplength=215,
+        )
+        sidebar_hint.pack(anchor=tk.W, pady=(6, 0))
+
+        main = ttk.Frame(body)
+        main.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.table_path_label = ttk.Label(
+            main,
+            textvariable=self.table_path_var,
+            font=("TkDefaultFont", 11, "bold"),
+            foreground="#1f2937",
+        )
+        self.table_path_label.pack(anchor=tk.W, pady=(0, 6))
+
+        toolbar = ttk.Frame(main)
         toolbar.pack(fill=tk.X, pady=(0, 8))
 
         ttk.Label(toolbar, text="Buscar:").pack(side=tk.LEFT)
@@ -433,11 +587,25 @@ class TermsApp:
         self.search_entry.pack(side=tk.LEFT, padx=(6, 10))
         self.search_var.trace_add("write", lambda *_args: self.render_rows())
 
-        ttk.Button(toolbar, text="Atualizar (F5)", command=self.refresh).pack(side=tk.LEFT)
-        ttk.Button(toolbar, text="Adicionar CPF", command=self.add_cpf_dialog).pack(side=tk.LEFT, padx=(8, 0))
-        ttk.Button(toolbar, text="Remover CPF", command=self.remove_selected).pack(side=tk.LEFT, padx=(6, 0))
-        ttk.Button(toolbar, text="Reabrir aceite", command=self.reopen_selected).pack(side=tk.LEFT, padx=(6, 0))
-        ttk.Button(toolbar, text="Abrir URL dos termos", command=self.open_selected_terms).pack(side=tk.LEFT, padx=(6, 0))
+        self.refresh_button = ttk.Button(toolbar, text="Atualizar (F5)", command=self.refresh)
+        self.refresh_button.pack(side=tk.LEFT)
+
+        self.add_cpf_button = ttk.Button(toolbar, text="Adicionar CPF", command=self.add_cpf_dialog)
+        self.add_cpf_button.pack(side=tk.LEFT, padx=(8, 0))
+        self.remove_cpf_button = ttk.Button(toolbar, text="Remover CPF", command=self.remove_selected)
+        self.remove_cpf_button.pack(side=tk.LEFT, padx=(6, 0))
+        self.reopen_button = ttk.Button(toolbar, text="Reabrir aceite", command=self.reopen_selected)
+        self.reopen_button.pack(side=tk.LEFT, padx=(6, 0))
+        self.open_url_button = ttk.Button(toolbar, text="Abrir URL dos termos", command=self.open_selected_terms)
+        self.open_url_button.pack(side=tk.LEFT, padx=(6, 0))
+
+        self._terms_buttons = (
+            self.add_cpf_button,
+            self.remove_cpf_button,
+            self.reopen_button,
+            self.open_url_button,
+        )
+        self._set_terms_actions(False)
 
         ttk.Checkbutton(
             toolbar,
@@ -445,45 +613,15 @@ class TermsApp:
             variable=self.auto_refresh_var,
         ).pack(side=tk.RIGHT)
 
-        table_frame = ttk.Frame(outer)
+        table_frame = ttk.Frame(main)
         table_frame.pack(fill=tk.BOTH, expand=True)
 
-        columns = (
-            "status",
-            "cpf",
-            "aceito_em",
-            "action",
-            "terms_version",
-            "terms_url",
-            "criado_em",
-            "id",
-        )
         self.tree = ttk.Treeview(
             table_frame,
-            columns=columns,
+            columns=(),
             show="headings",
             selectmode="browse",
         )
-
-        headings = {
-            "status": ("Status", 90, tk.CENTER),
-            "cpf": ("CPF", 145, tk.CENTER),
-            "aceito_em": ("Aceito em", 145, tk.CENTER),
-            "action": ("Ação", 105, tk.W),
-            "terms_version": ("Versão", 95, tk.CENTER),
-            "terms_url": ("URL dos termos", 320, tk.W),
-            "criado_em": ("Cadastrado em", 145, tk.CENTER),
-            "id": ("Registro (UUID)", 270, tk.W),
-        }
-        for column, (label, width, anchor) in headings.items():
-            self.tree.heading(column, text=label)
-            self.tree.column(
-                column,
-                width=width,
-                minwidth=70,
-                anchor=anchor,
-                stretch=(column == "terms_url"),
-            )
 
         self.tree.tag_configure("pending", foreground="#b45309")
         self.tree.tag_configure("accepted", foreground="#166534")
@@ -501,13 +639,18 @@ class TermsApp:
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
         self.tree.bind("<Double-1>", self._open_selected_terms)
 
-        detail = ttk.Label(outer, textvariable=self.detail_var, foreground="#444444")
+        detail = ttk.Label(main, textvariable=self.detail_var, foreground="#444444")
         detail.pack(fill=tk.X, pady=(6, 0))
 
-        status_frame = ttk.Frame(outer)
+        status_frame = ttk.Frame(main)
         status_frame.pack(fill=tk.X, pady=(8, 0))
         self.status_label = ttk.Label(status_frame, textvariable=self.status_var)
         self.status_label.pack(side=tk.LEFT)
+
+    def _set_terms_actions(self, enabled: bool) -> None:
+        state = tk.NORMAL if enabled else tk.DISABLED
+        for button in self._terms_buttons:
+            button.configure(state=state)
 
     def _is_production(self) -> bool:
         return self.environment_var.get() == ENV_PROD_LABEL
@@ -537,8 +680,45 @@ class TermsApp:
 
     def _on_environment_change(self, _event=None) -> None:
         self._stop_connection()
+        self.tables = []
+        self.current_table = None
         self.rows = []
+        self.view_mode = "terms"
+        self.current_columns = []
+        self.column_defs = []
+        self._iid_rows = {}
+        self.search_var.set("")
+        self._set_terms_actions(False)
+        self._render_sidebar()
         self.render_rows()
+        self.refresh()
+
+    def _render_sidebar(self) -> None:
+        self.tables_listbox.delete(0, tk.END)
+        for table_name in self.tables:
+            self.tables_listbox.insert(tk.END, table_name)
+        self.sidebar_count_var.set(f"{len(self.tables)} tabela(s)")
+
+    def _select_sidebar_table(self) -> None:
+        if self.current_table in self.tables:
+            index = self.tables.index(self.current_table)
+            self.tables_listbox.selection_clear(0, tk.END)
+            self.tables_listbox.selection_set(index)
+            self.tables_listbox.see(index)
+        else:
+            self.tables_listbox.selection_clear(0, tk.END)
+
+    def _on_table_select(self, _event=None) -> None:
+        if self.refreshing:
+            return
+        selection = self.tables_listbox.curselection()
+        if not selection:
+            return
+        table_name = self.tables_listbox.get(selection[0])
+        if table_name == self.current_table:
+            return
+        self.current_table = table_name
+        self.search_var.set("")
         self.refresh()
 
     def _focus_search(self, _event=None) -> str:
@@ -566,14 +746,31 @@ class TermsApp:
         self.root.update_idletasks()
 
         try:
-            rows = fetch_acceptances(self._get_connection())
-            self.rows = rows
-            self.render_rows()
+            connection = self._get_connection()
+            self.tables = fetch_tables(connection)
+            if self.current_table not in self.tables:
+                if TERMS_TABLE in self.tables:
+                    self.current_table = TERMS_TABLE
+                elif self.tables:
+                    self.current_table = self.tables[0]
+                else:
+                    self.current_table = None
+            self._render_sidebar()
+            self._select_sidebar_table()
+            self._load_current_table(connection)
+
             now = time.strftime("%d/%m/%Y %H:%M:%S")
             ambiente = "PRODUÇÃO" if self._is_production() else "LOCAL"
-            self._set_status(
-                f"{len(rows)} registro(s) · ambiente {ambiente} · atualizado em {now}"
-            )
+            if self.current_table:
+                self._set_status(
+                    f"Tabela {self.current_table} · {self._loaded_total} registro(s) · "
+                    f"ambiente {ambiente} · atualizado em {now}"
+                )
+            else:
+                self._set_status(
+                    f"Nenhuma tabela encontrada no schema {DB_SCHEMA} · "
+                    f"ambiente {ambiente} · atualizado em {now}"
+                )
         except Exception as exc:
             self._stop_connection()
             message = str(exc)
@@ -583,6 +780,76 @@ class TermsApp:
         finally:
             self.refreshing = False
 
+    def _build_generic_column_defs(self, columns: list[dict]) -> list[tuple]:
+        defs = []
+        sample = self.rows[:50]
+        for index, column in enumerate(columns):
+            name = column["name"]
+            max_len = len(name)
+            for row in sample:
+                value = str(row.get(name, "") or "")
+                max_len = max(max_len, min(len(value), 60))
+            width = max(90, min(320, max_len * 7 + 24))
+            defs.append((f"col_{index}", name, name, width, tk.W))
+        return defs
+
+    def _apply_tree_columns(self, defs: list[tuple]) -> None:
+        self.column_defs = defs
+        keys = tuple(item[0] for item in defs)
+        self.tree.configure(columns=keys)
+        for key, _row_key, label, width, anchor in defs:
+            self.tree.heading(key, text=label)
+            self.tree.column(
+                key,
+                width=width,
+                minwidth=60,
+                anchor=anchor,
+                stretch=False,
+            )
+
+    def _load_current_table(self, connection: DatabaseConnection) -> None:
+        table_name = self.current_table
+        database = self.db_config["database"]
+        if not table_name:
+            self.view_mode = "terms"
+            self.rows = []
+            self.current_columns = []
+            self.column_defs = []
+            self._iid_rows = {}
+            self._loaded_total = 0
+            self._generic_truncated = False
+            self._apply_tree_columns([])
+            self._set_terms_actions(False)
+            self.table_path_var.set(f"Banco {database} › {DB_SCHEMA} › (nenhuma tabela)")
+            self.counts_var.set("")
+            self.render_rows()
+            return
+
+        self.table_path_var.set(f"Banco {database} › {DB_SCHEMA} › {table_name}")
+
+        if table_name == TERMS_TABLE:
+            rows = fetch_acceptances(connection)
+            self.view_mode = "terms"
+            self.rows = rows
+            self.current_columns = []
+            self._loaded_total = len(rows)
+            self._generic_truncated = False
+            self._apply_tree_columns(list(TERMS_COLUMN_DEFS))
+            self._set_terms_actions(True)
+        else:
+            column_info = fetch_table_columns(connection, table_name)
+            total = fetch_table_count(connection, table_name)
+            rows = fetch_table_rows(connection, table_name, limit=GENERIC_ROW_LIMIT)
+            self.view_mode = "generic"
+            self.rows = rows
+            self.current_columns = [column["name"] for column in column_info]
+            self._loaded_total = total
+            self._generic_truncated = total > len(rows)
+            self._apply_tree_columns(self._build_generic_column_defs(column_info))
+            self._set_terms_actions(False)
+
+        self.render_rows()
+
     def _filtered_rows(self) -> list[dict]:
         query = self.search_var.get().strip().casefold()
         if not query:
@@ -591,19 +858,22 @@ class TermsApp:
         digits_query = "".join(ch for ch in query if ch.isdigit())
         filtered = []
         for row in self.rows:
-            haystacks = [
-                str(row.get("status", "")),
-                status_label(str(row.get("status", ""))),
-                str(row.get("cpf", "")),
-                format_cpf(str(row.get("cpf", ""))),
-                str(row.get("aceito_em", "")),
-                str(row.get("criado_em", "")),
-                str(row.get("terms_version", "")),
-                str(row.get("action", "")),
-                action_label(str(row.get("action", ""))),
-                str(row.get("terms_url", "")),
-                str(row.get("id", "")),
-            ]
+            if self.view_mode == "terms":
+                haystacks = [
+                    str(row.get("status", "")),
+                    status_label(str(row.get("status", ""))),
+                    str(row.get("cpf", "")),
+                    format_cpf(str(row.get("cpf", ""))),
+                    str(row.get("aceito_em", "")),
+                    str(row.get("criado_em", "")),
+                    str(row.get("terms_version", "")),
+                    str(row.get("action", "")),
+                    action_label(str(row.get("action", ""))),
+                    str(row.get("terms_url", "")),
+                    str(row.get("id", "")),
+                ]
+            else:
+                haystacks = [str(row.get(column, "") or "") for column in self.current_columns]
             if query in " ".join(haystacks).casefold():
                 filtered.append(row)
                 continue
@@ -615,20 +885,19 @@ class TermsApp:
         return filtered
 
     def render_rows(self) -> None:
-        selected_id = self._selected_record_id()
+        selected_row = self._selected_row()
 
         for item_id in self.tree.get_children():
             self.tree.delete(item_id)
+        self._iid_rows = {}
 
         filtered = self._filtered_rows()
         for index, row in enumerate(filtered):
             item_id = f"row-{index}"
-            status = str(row.get("status", ""))
-            self.tree.insert(
-                "",
-                tk.END,
-                iid=item_id,
-                values=(
+            self._iid_rows[item_id] = row
+            if self.view_mode == "terms":
+                status = str(row.get("status", ""))
+                values = (
                     status_label(status),
                     format_cpf(str(row.get("cpf", ""))),
                     row.get("aceito_em", ""),
@@ -637,39 +906,61 @@ class TermsApp:
                     row.get("terms_url", ""),
                     row.get("criado_em", ""),
                     row.get("id", ""),
-                ),
-                tags=(status,) if status in ("pending", "accepted") else (),
-            )
-            if selected_id and row.get("id") == selected_id:
+                )
+                tags = (status,) if status in ("pending", "accepted") else ()
+            else:
+                values = tuple(
+                    str(row.get(row_key, "") or "")
+                    for (_key, row_key, _label, _width, _anchor) in self.column_defs
+                )
+                tags = ()
+            self.tree.insert("", tk.END, iid=item_id, values=values, tags=tags)
+            if selected_row is not None and row is selected_row:
                 self.tree.selection_set(item_id)
 
-        pending_count = sum(1 for row in self.rows if row.get("status") == "pending")
-        accepted_count = sum(1 for row in self.rows if row.get("status") == "accepted")
-        self.counts_var.set(
-            f"Pendentes: {pending_count} · Aceitos: {accepted_count} · Total: {len(self.rows)}"
-        )
+        if self.view_mode == "terms":
+            pending_count = sum(1 for row in self.rows if row.get("status") == "pending")
+            accepted_count = sum(1 for row in self.rows if row.get("status") == "accepted")
+            self.counts_var.set(
+                f"Pendentes: {pending_count} · Aceitos: {accepted_count} · Total: {len(self.rows)}"
+            )
+        elif self._generic_truncated:
+            self.counts_var.set(
+                f"Exibindo {len(self.rows)} de {self._loaded_total} linha(s) (limite {GENERIC_ROW_LIMIT})"
+            )
+        else:
+            self.counts_var.set(f"{len(self.rows)} linha(s)")
+
         self._update_detail()
 
-    def _selected_record_id(self) -> str | None:
+    def _selected_row(self) -> dict | None:
         selection = self.tree.selection()
         if not selection:
             return None
-        values = self.tree.item(selection[0], "values")
-        if not values:
-            return None
-        return values[7]
-
-    def _selected_row(self) -> dict | None:
-        record_id = self._selected_record_id()
-        if not record_id:
-            return None
-        return next((row for row in self.rows if row.get("id") == record_id), None)
+        return self._iid_rows.get(selection[0])
 
     def _on_select(self, _event=None) -> None:
         self._update_detail()
 
     def _update_detail(self) -> None:
         row = self._selected_row()
+        if self.view_mode == "generic":
+            if not row:
+                self.detail_var.set(
+                    f"Tabela {self.current_table} · {len(self.current_columns)} coluna(s) · "
+                    f"{len(self.rows)} linha(s) carregada(s) · visualize os dados acima."
+                )
+                return
+            parts = [
+                f"{column}={row.get(column, '') or ''}"
+                for column in self.current_columns
+            ]
+            text = " · ".join(parts)
+            if len(text) > 420:
+                text = text[:417] + "…"
+            self.detail_var.set(text)
+            return
+
         if not row:
             self.detail_var.set(
                 "Selecione um registro para ver os detalhes. Cadastre um CPF manualmente para habilitar o popup."
@@ -683,6 +974,8 @@ class TermsApp:
         )
 
     def add_cpf_dialog(self) -> None:
+        if self.current_table != TERMS_TABLE:
+            return
         raw = simpledialog.askstring(
             "Adicionar CPF",
             "Informe o CPF (11 dígitos) que deve ver o popup dos Termos de Uso:",
@@ -732,6 +1025,8 @@ class TermsApp:
         )
 
     def _require_selected(self, action_description: str) -> dict | None:
+        if self.current_table != TERMS_TABLE:
+            return None
         row = self._selected_row()
         if row is None:
             messagebox.showinfo(
@@ -808,12 +1103,16 @@ class TermsApp:
         self.refresh(silent=True)
 
     def _open_selected_terms(self, _event=None) -> None:
+        if self.view_mode != "terms":
+            return
         row = self._selected_row()
         url = (row or {}).get("terms_url") or DEFAULT_TERMS_URL
         if url:
             webbrowser.open(url, new=2)
 
     def open_selected_terms(self) -> None:
+        if self.current_table != TERMS_TABLE:
+            return
         row = self._selected_row()
         url = (row or {}).get("terms_url") or DEFAULT_TERMS_URL
         if row is not None and not (row or {}).get("terms_url"):
@@ -839,13 +1138,21 @@ def run_console_test(production: bool = False) -> int:
     db_config = load_db_config()
     connection = DatabaseConnection(db_config, production=production)
     try:
-        rows = fetch_acceptances(connection)
+        tables = fetch_tables(connection)
         ambiente = "PRODUÇÃO (via SSH)" if production else "LOCAL (.env)"
+        print(
+            f"Conectado ao banco {db_config['database']} ({ambiente}) · "
+            f"tabelas={len(tables)}: {', '.join(tables) if tables else '(nenhuma)'}"
+        )
+        if TERMS_TABLE not in tables:
+            print(f"Tabela {TERMS_TABLE} não encontrada.")
+            return 0
+        rows = fetch_acceptances(connection)
         pending = sum(1 for row in rows if row.get("status") == "pending")
         accepted = sum(1 for row in rows if row.get("status") == "accepted")
         print(
-            f"Conectado ao banco {db_config['database']} ({ambiente}) · "
-            f"{len(rows)} registro(s) · pendentes={pending} · aceitos={accepted}"
+            f"Tabela {TERMS_TABLE} · {len(rows)} registro(s) · "
+            f"pendentes={pending} · aceitos={accepted}"
         )
         for row in rows[:10]:
             print(
