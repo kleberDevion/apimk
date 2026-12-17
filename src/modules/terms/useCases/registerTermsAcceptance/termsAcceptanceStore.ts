@@ -1,25 +1,24 @@
-import {randomUUID} from "crypto";
 import {Pool, QueryResultRow} from "pg";
 import {AppErrors} from "../../../../errors/AppErrors";
 
 export interface TermsAcceptanceRecord {
     id: string;
-    clientId: string;
-    cpf: string | null;
-    termsVersion: string;
-    termsUrl: string;
-    action: string;
-    acceptedAt: string;
+    cpf: string;
+    termsVersion: string | null;
+    termsUrl: string | null;
+    action: string | null;
+    acceptedAt: string | null;
+    createdAt: string;
 }
 
 interface TermsAcceptanceRow extends QueryResultRow {
     id: string;
-    client_id: string;
-    cpf: string | null;
-    terms_version: string;
-    terms_url: string;
-    action: string;
-    accepted_at: Date | string;
+    cpf: string;
+    terms_version: string | null;
+    terms_url: string | null;
+    action: string | null;
+    accepted_at: Date | string | null;
+    created_at: Date | string;
 }
 
 let pool: Pool | null = null;
@@ -47,75 +46,36 @@ function getPool(): Pool {
     return pool;
 }
 
-function mapRow(row: TermsAcceptanceRow): TermsAcceptanceRecord {
-    const acceptedAt = row.accepted_at instanceof Date
-        ? row.accepted_at.toISOString()
-        : new Date(row.accepted_at).toISOString();
+function toIso(value: Date | string | null): string | null {
+    if (value === null) {
+        return null;
+    }
 
+    return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function mapRow(row: TermsAcceptanceRow): TermsAcceptanceRecord {
     return {
         id: row.id,
-        clientId: row.client_id,
-        cpf: row.cpf ?? null,
+        cpf: row.cpf,
         termsVersion: row.terms_version,
         termsUrl: row.terms_url,
         action: row.action,
-        acceptedAt,
+        acceptedAt: toIso(row.accepted_at),
+        createdAt: toIso(row.created_at) as string,
     };
 }
 
-export async function registerTermsAcceptanceRecord(input: {
-    clientId: string;
-    cpf?: string | null;
-    termsVersion: string;
-    termsUrl: string;
-    action: string;
-}): Promise<TermsAcceptanceRecord> {
+const SELECT_FIELDS = "id, cpf, terms_version, terms_url, action, accepted_at, created_at";
+
+export async function findTermsAcceptanceByCpf(cpf: string): Promise<TermsAcceptanceRecord | null> {
     const client = getPool();
-    const id = randomUUID();
-
-    const inserted = await client.query<TermsAcceptanceRow>(
-        `INSERT INTO client_terms_acceptances
-            (id, client_id, cpf, terms_version, terms_url, action)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (client_id, terms_version, action)
-         DO UPDATE SET cpf = COALESCE(client_terms_acceptances.cpf, EXCLUDED.cpf)
-         RETURNING id, client_id, cpf, terms_version, terms_url, action, accepted_at`,
-        [id, input.clientId, input.cpf ?? null, input.termsVersion, input.termsUrl, input.action],
-    );
-
-    if (inserted.rows[0]) {
-        return mapRow(inserted.rows[0]);
-    }
-
-    throw new AppErrors("Não foi possível registrar o aceite dos termos.", 500);
-}
-
-export async function findTermsAcceptanceRecord(input: {
-    clientId: string;
-    cpf?: string | null;
-    termsVersion: string;
-}): Promise<TermsAcceptanceRecord | null> {
-    const client = getPool();
-
-    if (input.cpf) {
-        await client.query(
-            `UPDATE client_terms_acceptances
-                SET cpf = $3
-              WHERE client_id = $1
-                AND terms_version = $2
-                AND cpf IS NULL`,
-            [input.clientId, input.termsVersion, input.cpf],
-        );
-    }
-
     const result = await client.query<TermsAcceptanceRow>(
-        `SELECT id, client_id, cpf, terms_version, terms_url, action, accepted_at
+        `SELECT ${SELECT_FIELDS}
            FROM client_terms_acceptances
-          WHERE client_id = $1
-            AND terms_version = $2
-          ORDER BY accepted_at DESC, id DESC
+          WHERE cpf = $1
           LIMIT 1`,
-        [input.clientId, input.termsVersion],
+        [cpf],
     );
 
     if (!result.rows[0]) {
@@ -123,4 +83,44 @@ export async function findTermsAcceptanceRecord(input: {
     }
 
     return mapRow(result.rows[0]);
+}
+
+export async function acceptTermsForCpf(input: {
+    cpf: string;
+    termsVersion: string;
+    termsUrl: string;
+    action: string;
+}): Promise<TermsAcceptanceRecord | null> {
+    const client = getPool();
+
+    const updated = await client.query<TermsAcceptanceRow>(
+        `UPDATE client_terms_acceptances
+            SET accepted_at = CURRENT_TIMESTAMP,
+                terms_version = $2,
+                terms_url = $3,
+                action = $4,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE cpf = $1
+            AND accepted_at IS NULL
+          RETURNING ${SELECT_FIELDS}`,
+        [input.cpf, input.termsVersion, input.termsUrl, input.action],
+    );
+
+    if (updated.rows[0]) {
+        return mapRow(updated.rows[0]);
+    }
+
+    const existing = await client.query<TermsAcceptanceRow>(
+        `SELECT ${SELECT_FIELDS}
+           FROM client_terms_acceptances
+          WHERE cpf = $1
+          LIMIT 1`,
+        [input.cpf],
+    );
+
+    if (existing.rows[0]) {
+        return mapRow(existing.rows[0]);
+    }
+
+    return null;
 }

@@ -1,43 +1,62 @@
 import {AppErrors} from "../../../../errors/AppErrors";
 import {normalizeCpf} from "../registerTermsAcceptance/registerTermsAcceptanceUseCase";
-import {findTermsAcceptanceRecord} from "../registerTermsAcceptance/termsAcceptanceStore";
+import {findTermsAcceptanceByCpf} from "../registerTermsAcceptance/termsAcceptanceStore";
 
 interface IGetTermsAcceptance {
-    clientId: string;
     cpf?: unknown;
     termsVersion: unknown;
 }
 
 class GetTermsAcceptanceUseCase {
-    async execute({clientId, cpf, termsVersion}: IGetTermsAcceptance) {
-        if (!clientId) {
-            throw new AppErrors("Cliente não autenticado.", 401);
-        }
-
+    async execute({cpf, termsVersion}: IGetTermsAcceptance) {
         if (typeof termsVersion !== "string" || !termsVersion.trim() || termsVersion.trim().length > 50) {
             throw new AppErrors("Versão dos termos inválida.", 400);
         }
 
-        const acceptance = await findTermsAcceptanceRecord({
-            clientId: String(clientId),
-            cpf: normalizeCpf(cpf),
-            termsVersion: termsVersion.trim(),
-        });
+        const normalizedCpf = normalizeCpf(cpf);
 
-        if (!acceptance) {
+        if (!normalizedCpf) {
             return {
+                registered: false,
+                requiresAcceptance: false,
                 accepted: false,
                 acceptance: null,
             };
         }
 
+        const record = await findTermsAcceptanceByCpf(normalizedCpf);
+
+        if (!record) {
+            return {
+                registered: false,
+                requiresAcceptance: false,
+                accepted: false,
+                acceptance: null,
+            };
+        }
+
+        if (!record.acceptedAt) {
+            return {
+                registered: true,
+                requiresAcceptance: true,
+                accepted: false,
+                acceptance: null,
+            };
+        }
+
+        if (!record.termsVersion || !record.termsUrl || !record.action) {
+            throw new AppErrors("Aceite dos termos com dados incompletos.", 500);
+        }
+
         return {
+            registered: true,
+            requiresAcceptance: false,
             accepted: true,
             acceptance: {
-                termsVersion: acceptance.termsVersion,
-                termsUrl: acceptance.termsUrl,
-                action: acceptance.action,
-                acceptedAt: acceptance.acceptedAt,
+                termsVersion: record.termsVersion,
+                termsUrl: record.termsUrl,
+                action: record.action,
+                acceptedAt: record.acceptedAt,
             },
         };
     }

@@ -7,7 +7,6 @@ class GetTermsAcceptanceController {
 
         const getTermsAcceptanceUseCase = new GetTermsAcceptanceUseCase();
         const result = await getTermsAcceptanceUseCase.execute({
-            clientId: request.user.id,
             cpf: request.user.document,
             termsVersion,
         });

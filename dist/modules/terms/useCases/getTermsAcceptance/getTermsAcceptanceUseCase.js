@@ -14,32 +14,49 @@ const AppErrors_1 = require("../../../../errors/AppErrors");
 const registerTermsAcceptanceUseCase_1 = require("../registerTermsAcceptance/registerTermsAcceptanceUseCase");
 const termsAcceptanceStore_1 = require("../registerTermsAcceptance/termsAcceptanceStore");
 class GetTermsAcceptanceUseCase {
-    execute({ clientId, cpf, termsVersion }) {
+    execute({ cpf, termsVersion }) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!clientId) {
-                throw new AppErrors_1.AppErrors("Cliente não autenticado.", 401);
-            }
             if (typeof termsVersion !== "string" || !termsVersion.trim() || termsVersion.trim().length > 50) {
                 throw new AppErrors_1.AppErrors("Versão dos termos inválida.", 400);
             }
-            const acceptance = yield (0, termsAcceptanceStore_1.findTermsAcceptanceRecord)({
-                clientId: String(clientId),
-                cpf: (0, registerTermsAcceptanceUseCase_1.normalizeCpf)(cpf),
-                termsVersion: termsVersion.trim(),
-            });
-            if (!acceptance) {
+            const normalizedCpf = (0, registerTermsAcceptanceUseCase_1.normalizeCpf)(cpf);
+            if (!normalizedCpf) {
                 return {
+                    registered: false,
+                    requiresAcceptance: false,
                     accepted: false,
                     acceptance: null,
                 };
             }
+            const record = yield (0, termsAcceptanceStore_1.findTermsAcceptanceByCpf)(normalizedCpf);
+            if (!record) {
+                return {
+                    registered: false,
+                    requiresAcceptance: false,
+                    accepted: false,
+                    acceptance: null,
+                };
+            }
+            if (!record.acceptedAt) {
+                return {
+                    registered: true,
+                    requiresAcceptance: true,
+                    accepted: false,
+                    acceptance: null,
+                };
+            }
+            if (!record.termsVersion || !record.termsUrl || !record.action) {
+                throw new AppErrors_1.AppErrors("Aceite dos termos com dados incompletos.", 500);
+            }
             return {
+                registered: true,
+                requiresAcceptance: false,
                 accepted: true,
                 acceptance: {
-                    termsVersion: acceptance.termsVersion,
-                    termsUrl: acceptance.termsUrl,
-                    action: acceptance.action,
-                    acceptedAt: acceptance.acceptedAt,
+                    termsVersion: record.termsVersion,
+                    termsUrl: record.termsUrl,
+                    action: record.action,
+                    acceptedAt: record.acceptedAt,
                 },
             };
         });

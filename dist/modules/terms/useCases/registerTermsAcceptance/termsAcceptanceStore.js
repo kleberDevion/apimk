@@ -9,8 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.findTermsAcceptanceRecord = exports.registerTermsAcceptanceRecord = void 0;
-const crypto_1 = require("crypto");
+exports.acceptTermsForCpf = exports.findTermsAcceptanceByCpf = void 0;
 const pg_1 = require("pg");
 const AppErrors_1 = require("../../../../errors/AppErrors");
 let pool = null;
@@ -33,60 +32,62 @@ function getPool() {
     }
     return pool;
 }
+function toIso(value) {
+    if (value === null) {
+        return null;
+    }
+    return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
 function mapRow(row) {
-    var _a;
-    const acceptedAt = row.accepted_at instanceof Date
-        ? row.accepted_at.toISOString()
-        : new Date(row.accepted_at).toISOString();
     return {
         id: row.id,
-        clientId: row.client_id,
-        cpf: (_a = row.cpf) !== null && _a !== void 0 ? _a : null,
+        cpf: row.cpf,
         termsVersion: row.terms_version,
         termsUrl: row.terms_url,
         action: row.action,
-        acceptedAt,
+        acceptedAt: toIso(row.accepted_at),
+        createdAt: toIso(row.created_at),
     };
 }
-function registerTermsAcceptanceRecord(input) {
-    var _a;
+const SELECT_FIELDS = "id, cpf, terms_version, terms_url, action, accepted_at, created_at";
+function findTermsAcceptanceByCpf(cpf) {
     return __awaiter(this, void 0, void 0, function* () {
         const client = getPool();
-        const id = (0, crypto_1.randomUUID)();
-        const inserted = yield client.query(`INSERT INTO client_terms_acceptances
-            (id, client_id, cpf, terms_version, terms_url, action)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (client_id, terms_version, action)
-         DO UPDATE SET cpf = COALESCE(client_terms_acceptances.cpf, EXCLUDED.cpf)
-         RETURNING id, client_id, cpf, terms_version, terms_url, action, accepted_at`, [id, input.clientId, (_a = input.cpf) !== null && _a !== void 0 ? _a : null, input.termsVersion, input.termsUrl, input.action]);
-        if (inserted.rows[0]) {
-            return mapRow(inserted.rows[0]);
-        }
-        throw new AppErrors_1.AppErrors("Não foi possível registrar o aceite dos termos.", 500);
-    });
-}
-exports.registerTermsAcceptanceRecord = registerTermsAcceptanceRecord;
-function findTermsAcceptanceRecord(input) {
-    return __awaiter(this, void 0, void 0, function* () {
-        const client = getPool();
-        if (input.cpf) {
-            yield client.query(`UPDATE client_terms_acceptances
-                SET cpf = $3
-              WHERE client_id = $1
-                AND terms_version = $2
-                AND cpf IS NULL`, [input.clientId, input.termsVersion, input.cpf]);
-        }
-        const result = yield client.query(`SELECT id, client_id, cpf, terms_version, terms_url, action, accepted_at
+        const result = yield client.query(`SELECT ${SELECT_FIELDS}
            FROM client_terms_acceptances
-          WHERE client_id = $1
-            AND terms_version = $2
-          ORDER BY accepted_at DESC, id DESC
-          LIMIT 1`, [input.clientId, input.termsVersion]);
+          WHERE cpf = $1
+          LIMIT 1`, [cpf]);
         if (!result.rows[0]) {
             return null;
         }
         return mapRow(result.rows[0]);
     });
 }
-exports.findTermsAcceptanceRecord = findTermsAcceptanceRecord;
+exports.findTermsAcceptanceByCpf = findTermsAcceptanceByCpf;
+function acceptTermsForCpf(input) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const client = getPool();
+        const updated = yield client.query(`UPDATE client_terms_acceptances
+            SET accepted_at = CURRENT_TIMESTAMP,
+                terms_version = $2,
+                terms_url = $3,
+                action = $4,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE cpf = $1
+            AND accepted_at IS NULL
+          RETURNING ${SELECT_FIELDS}`, [input.cpf, input.termsVersion, input.termsUrl, input.action]);
+        if (updated.rows[0]) {
+            return mapRow(updated.rows[0]);
+        }
+        const existing = yield client.query(`SELECT ${SELECT_FIELDS}
+           FROM client_terms_acceptances
+          WHERE cpf = $1
+          LIMIT 1`, [input.cpf]);
+        if (existing.rows[0]) {
+            return mapRow(existing.rows[0]);
+        }
+        return null;
+    });
+}
+exports.acceptTermsForCpf = acceptTermsForCpf;
 //# sourceMappingURL=termsAcceptanceStore.js.map

@@ -18,7 +18,6 @@ class RegisterTermsAcceptanceController {
             const { termsVersion, termsUrl, action } = (_a = request.body) !== null && _a !== void 0 ? _a : {};
             const registerTermsAcceptanceUseCase = new registerTermsAcceptanceUseCase_1.RegisterTermsAcceptanceUseCase();
             const acceptance = yield registerTermsAcceptanceUseCase.execute({
-                clientId: request.user.id,
                 cpf: request.user.document,
                 termsVersion,
                 termsUrl,

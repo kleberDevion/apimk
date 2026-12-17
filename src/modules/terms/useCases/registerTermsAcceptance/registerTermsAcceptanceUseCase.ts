@@ -1,10 +1,9 @@
 import {AppErrors} from "../../../../errors/AppErrors";
-import {registerTermsAcceptanceRecord} from "./termsAcceptanceStore";
+import {acceptTermsForCpf} from "./termsAcceptanceStore";
 
 const ALLOWED_ACTIONS = ["read_terms", "understood"];
 
 interface IRegisterTermsAcceptance {
-    clientId: string;
     cpf?: unknown;
     termsVersion: unknown;
     termsUrl: unknown;
@@ -21,9 +20,11 @@ function normalizeCpf(value: unknown): string | null {
 }
 
 class RegisterTermsAcceptanceUseCase {
-    async execute({clientId, cpf, termsVersion, termsUrl, action}: IRegisterTermsAcceptance) {
-        if (!clientId) {
-            throw new AppErrors("Cliente não autenticado.", 401);
+    async execute({cpf, termsVersion, termsUrl, action}: IRegisterTermsAcceptance) {
+        const normalizedCpf = normalizeCpf(cpf);
+
+        if (!normalizedCpf) {
+            throw new AppErrors("CPF do cliente não identificado na sessão.", 400);
         }
 
         if (typeof termsVersion !== "string" || !termsVersion.trim() || termsVersion.trim().length > 50) {
@@ -47,13 +48,20 @@ class RegisterTermsAcceptanceUseCase {
             throw new AppErrors("Ação de aceite inválida.", 400);
         }
 
-        const acceptance = await registerTermsAcceptanceRecord({
-            clientId: String(clientId),
-            cpf: normalizeCpf(cpf),
+        const acceptance = await acceptTermsForCpf({
+            cpf: normalizedCpf,
             termsVersion: termsVersion.trim(),
             termsUrl: termsUrl.trim(),
             action,
         });
+
+        if (!acceptance) {
+            throw new AppErrors("Cliente não habilitado para aceitar os Termos de Uso.", 403);
+        }
+
+        if (!acceptance.acceptedAt || !acceptance.termsVersion || !acceptance.termsUrl || !acceptance.action) {
+            throw new AppErrors("Não foi possível registrar o aceite dos termos.", 500);
+        }
 
         return {
             termsVersion: acceptance.termsVersion,

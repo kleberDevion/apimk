@@ -22,10 +22,11 @@ function normalizeCpf(value) {
 }
 exports.normalizeCpf = normalizeCpf;
 class RegisterTermsAcceptanceUseCase {
-    execute({ clientId, cpf, termsVersion, termsUrl, action }) {
+    execute({ cpf, termsVersion, termsUrl, action }) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!clientId) {
-                throw new AppErrors_1.AppErrors("Cliente não autenticado.", 401);
+            const normalizedCpf = normalizeCpf(cpf);
+            if (!normalizedCpf) {
+                throw new AppErrors_1.AppErrors("CPF do cliente não identificado na sessão.", 400);
             }
             if (typeof termsVersion !== "string" || !termsVersion.trim() || termsVersion.trim().length > 50) {
                 throw new AppErrors_1.AppErrors("Versão dos termos inválida.", 400);
@@ -45,13 +46,18 @@ class RegisterTermsAcceptanceUseCase {
             if (typeof action !== "string" || !ALLOWED_ACTIONS.includes(action)) {
                 throw new AppErrors_1.AppErrors("Ação de aceite inválida.", 400);
             }
-            const acceptance = yield (0, termsAcceptanceStore_1.registerTermsAcceptanceRecord)({
-                clientId: String(clientId),
-                cpf: normalizeCpf(cpf),
+            const acceptance = yield (0, termsAcceptanceStore_1.acceptTermsForCpf)({
+                cpf: normalizedCpf,
                 termsVersion: termsVersion.trim(),
                 termsUrl: termsUrl.trim(),
                 action,
             });
+            if (!acceptance) {
+                throw new AppErrors_1.AppErrors("Cliente não habilitado para aceitar os Termos de Uso.", 403);
+            }
+            if (!acceptance.acceptedAt || !acceptance.termsVersion || !acceptance.termsUrl || !acceptance.action) {
+                throw new AppErrors_1.AppErrors("Não foi possível registrar o aceite dos termos.", 500);
+            }
             return {
                 termsVersion: acceptance.termsVersion,
                 termsUrl: acceptance.termsUrl,

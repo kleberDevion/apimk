@@ -17,7 +17,6 @@ class GetTermsAcceptanceController {
             const { termsVersion } = request.query;
             const getTermsAcceptanceUseCase = new getTermsAcceptanceUseCase_1.GetTermsAcceptanceUseCase();
             const result = yield getTermsAcceptanceUseCase.execute({
-                clientId: request.user.id,
                 cpf: request.user.document,
                 termsVersion,
             });
