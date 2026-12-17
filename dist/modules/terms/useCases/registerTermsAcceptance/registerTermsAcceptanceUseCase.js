@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RegisterTermsAcceptanceUseCase = void 0;
+exports.normalizeCpf = exports.RegisterTermsAcceptanceUseCase = void 0;
 const AppErrors_1 = require("../../../../errors/AppErrors");
 const termsAcceptanceStore_1 = require("./termsAcceptanceStore");
 const ALLOWED_ACTIONS = ["read_terms", "understood"];
@@ -20,6 +20,7 @@ function normalizeCpf(value) {
     const digits = value.replace(/\D/g, "").slice(0, 20);
     return digits || null;
 }
+exports.normalizeCpf = normalizeCpf;
 class RegisterTermsAcceptanceUseCase {
     execute({ clientId, cpf, termsVersion, termsUrl, action }) {
         return __awaiter(this, void 0, void 0, function* () {

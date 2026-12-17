@@ -89,3 +89,38 @@ export async function registerTermsAcceptanceRecord(input: {
 
     throw new AppErrors("Não foi possível registrar o aceite dos termos.", 500);
 }
+
+export async function findTermsAcceptanceRecord(input: {
+    clientId: string;
+    cpf?: string | null;
+    termsVersion: string;
+}): Promise<TermsAcceptanceRecord | null> {
+    const client = getPool();
+
+    if (input.cpf) {
+        await client.query(
+            `UPDATE client_terms_acceptances
+                SET cpf = $3
+              WHERE client_id = $1
+                AND terms_version = $2
+                AND cpf IS NULL`,
+            [input.clientId, input.termsVersion, input.cpf],
+        );
+    }
+
+    const result = await client.query<TermsAcceptanceRow>(
+        `SELECT id, client_id, cpf, terms_version, terms_url, action, accepted_at
+           FROM client_terms_acceptances
+          WHERE client_id = $1
+            AND terms_version = $2
+          ORDER BY accepted_at DESC, id DESC
+          LIMIT 1`,
+        [input.clientId, input.termsVersion],
+    );
+
+    if (!result.rows[0]) {
+        return null;
+    }
+
+    return mapRow(result.rows[0]);
+}

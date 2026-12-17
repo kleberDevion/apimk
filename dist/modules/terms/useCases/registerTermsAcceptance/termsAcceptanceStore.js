@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerTermsAcceptanceRecord = void 0;
+exports.findTermsAcceptanceRecord = exports.registerTermsAcceptanceRecord = void 0;
 const crypto_1 = require("crypto");
 const pg_1 = require("pg");
 const AppErrors_1 = require("../../../../errors/AppErrors");
@@ -66,4 +66,27 @@ function registerTermsAcceptanceRecord(input) {
     });
 }
 exports.registerTermsAcceptanceRecord = registerTermsAcceptanceRecord;
+function findTermsAcceptanceRecord(input) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const client = getPool();
+        if (input.cpf) {
+            yield client.query(`UPDATE client_terms_acceptances
+                SET cpf = $3
+              WHERE client_id = $1
+                AND terms_version = $2
+                AND cpf IS NULL`, [input.clientId, input.termsVersion, input.cpf]);
+        }
+        const result = yield client.query(`SELECT id, client_id, cpf, terms_version, terms_url, action, accepted_at
+           FROM client_terms_acceptances
+          WHERE client_id = $1
+            AND terms_version = $2
+          ORDER BY accepted_at DESC, id DESC
+          LIMIT 1`, [input.clientId, input.termsVersion]);
+        if (!result.rows[0]) {
+            return null;
+        }
+        return mapRow(result.rows[0]);
+    });
+}
+exports.findTermsAcceptanceRecord = findTermsAcceptanceRecord;
 //# sourceMappingURL=termsAcceptanceStore.js.map

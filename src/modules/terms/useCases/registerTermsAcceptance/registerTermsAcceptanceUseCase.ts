@@ -64,4 +64,4 @@ class RegisterTermsAcceptanceUseCase {
     }
 }
 
-export { RegisterTermsAcceptanceUseCase };
+export { RegisterTermsAcceptanceUseCase, normalizeCpf };
