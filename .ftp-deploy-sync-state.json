@@ -1,0 +1,1017 @@
+{
+    "description": "DO NOT DELETE THIS FILE. This file is used to keep track of which files have been synced in the most recent deployment. If you delete this file a resync will need to be done (which can take a while) - read more: https://github.com/SamKirkland/FTP-Deploy-Action",
+    "version": "1.0.0",
+    "generatedTime": 1738090435839,
+    "data": [
+        {
+            "type": "file",
+            "name": ".env.example",
+            "size": 70,
+            "hash": "eb3e0e8ce040e9c82d658d32bcc0f1eee6127f4c84efa9fcc3b333cf28f7efa1"
+        },
+        {
+            "type": "folder",
+            "name": "@types"
+        },
+        {
+            "type": "folder",
+            "name": "dist"
+        },
+        {
+            "type": "file",
+            "name": "package-lock.json",
+            "size": 199186,
+            "hash": "4287f29908de3c1a9690eb84ced83a4d079781464905c1d2a23c625f0b07af11"
+        },
+        {
+            "type": "file",
+            "name": "package.json",
+            "size": 1082,
+            "hash": "8bc5e1a06bb91835ca41d49ea5d02c74936ff35b3bf5cd19beff248eb22a512e"
+        },
+        {
+            "type": "folder",
+            "name": "prisma"
+        },
+        {
+            "type": "file",
+            "name": "tsconfig.json",
+            "size": 11300,
+            "hash": "cc50d70951f132e6ff558c68640480246af59c5840376a31beac582c1f905ee3"
+        },
+        {
+            "type": "folder",
+            "name": "src"
+        },
+        {
+            "type": "folder",
+            "name": "@types/express"
+        },
+        {
+            "type": "folder",
+            "name": "dist/database"
+        },
+        {
+            "type": "folder",
+            "name": "dist/errors"
+        },
+        {
+            "type": "folder",
+            "name": "dist/middleware"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules"
+        },
+        {
+            "type": "folder",
+            "name": "dist/routes"
+        },
+        {
+            "type": "file",
+            "name": "dist/server.js",
+            "size": 1186,
+            "hash": "eaa98d81bb531474ff16446f6b91551eb2e2184b00ba15c96f1e91645c91f13d"
+        },
+        {
+            "type": "file",
+            "name": "dist/server.js.map",
+            "size": 1102,
+            "hash": "87db1a155ccc770c498c5bd5568e74bbd0961352e62476f7312496cbf3369f9d"
+        },
+        {
+            "type": "file",
+            "name": "prisma/schema.prisma",
+            "size": 15762,
+            "hash": "cb557b70e429e0cd4678867a9e23ffb7e43055331f221e57f892c4f1faca91b8"
+        },
+        {
+            "type": "folder",
+            "name": "src/database"
+        },
+        {
+            "type": "folder",
+            "name": "src/errors"
+        },
+        {
+            "type": "folder",
+            "name": "src/middleware"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules"
+        },
+        {
+            "type": "folder",
+            "name": "src/routes"
+        },
+        {
+            "type": "file",
+            "name": "src/server.ts",
+            "size": 892,
+            "hash": "4b7bbead04e9e5e927d430d02b3efdee81c9a1f2963088ac03ca077b557da90c"
+        },
+        {
+            "type": "file",
+            "name": "@types/express/index.d.ts",
+            "size": 116,
+            "hash": "ca5e3ff6676768657f0e53113f02722eb2e86089409d12f657dc2d1dcf168571"
+        },
+        {
+            "type": "file",
+            "name": "dist/database/prismadb.js",
+            "size": 1328,
+            "hash": "f45d872f8b8ceb0f4eb8a3ae8391244cad1b5303e7fa7950ba5e9a795cdb340c"
+        },
+        {
+            "type": "file",
+            "name": "dist/database/prismadb.js.map",
+            "size": 504,
+            "hash": "a49dcbc248ffb1498dd43e38f6c82f42fa1db238e924e1d18f7a96cb2204b748"
+        },
+        {
+            "type": "file",
+            "name": "dist/errors/AppErrors.js",
+            "size": 314,
+            "hash": "20c73acca17c1faeacd1f715ed3c443c20da8c95c1f6867a62856a3fc4640407"
+        },
+        {
+            "type": "file",
+            "name": "dist/errors/AppErrors.js.map",
+            "size": 272,
+            "hash": "9eaa4ab7fde2fda90a12b936f814993bfdd18cfa0b0a7c0e2338dcd8a6f3dbf9"
+        },
+        {
+            "type": "file",
+            "name": "dist/middleware/ensureAuthenticateMKSolutions.js",
+            "size": 2399,
+            "hash": "6d7d099b471b749ef4320578c119c5e23ba5218ad557c4a5fccdd1de25fc14e3"
+        },
+        {
+            "type": "file",
+            "name": "dist/middleware/ensureAuthenticateMKSolutions.js.map",
+            "size": 1362,
+            "hash": "a6f110b35027cbfcd15a6f15b64571cd9a37aa4210ff833e2942c742c0cf51d6"
+        },
+        {
+            "type": "file",
+            "name": "dist/middleware/ensureAuthenticatedClient.js",
+            "size": 1692,
+            "hash": "285a8dc5f776713877cec0846b071b9807617a3604da94fb3685f621db48f859"
+        },
+        {
+            "type": "file",
+            "name": "dist/middleware/ensureAuthenticatedClient.js.map",
+            "size": 736,
+            "hash": "c035b6783573d808eeafa4773086dc8d610d127c50b97fb4c11b17517c9b1231"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/Clients"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/benefits"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/connections"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/mksolutions"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/benefits.routes.js",
+            "size": 633,
+            "hash": "7eaaf9c8ba1f7d8e58b513c4e87bcf74da8c80cfb5331c7dd379c77edd74b83f"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/benefits.routes.js.map",
+            "size": 342,
+            "hash": "4d36513b32142f6ac435286616f29b84d38b526d60e027221ad87bdcaf4742f0"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/clients.routes.js",
+            "size": 498,
+            "hash": "b14f6bec46a4924e13bdfe013574de80ccf9960a4efee1abcb39025baea7632b"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/clients.routes.js.map",
+            "size": 319,
+            "hash": "4b12ea274315e921e663bb3aea05d371b9a380068722b3ce45dd22e549efd02f"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/connections.routes.js",
+            "size": 1165,
+            "hash": "39c7fca7a1f52021162b405b39c9a4ebce4b594b02aa66354c0506e4cf52d277"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/connections.routes.js.map",
+            "size": 492,
+            "hash": "4c13a874b6922a517bbe8d6c858e137372ce2f56a31579f274179c55e8c6b878"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/contracts.routes.js",
+            "size": 1188,
+            "hash": "9b28f17d25954d78bdccbe30884213453039a0d3be798ac014e0f42f3da832a6"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/contracts.routes.js.map",
+            "size": 530,
+            "hash": "267f07c0d27985799e0b277fe7d900d4309c614595ea7d6545bebef8e043dbab"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/index.js",
+            "size": 828,
+            "hash": "05bba4a4342652ef5974d62a45df688f1eb24e29674c2f1264bddf5302bc371c"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/index.js.map",
+            "size": 505,
+            "hash": "168a0e31e9b9fca5f5087a8f0799730276e03155a64bf5e933c8bb74f5c22c23"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/invoices.routes.js",
+            "size": 2021,
+            "hash": "05e49bd77ac29bdd09ad1ca7565d4d3adc382ba353419af4379f2de26d664e9b"
+        },
+        {
+            "type": "file",
+            "name": "dist/routes/invoices.routes.js.map",
+            "size": 879,
+            "hash": "015dfd6f01a7f77a1c868d29c30567c14bf455fa91e3e9e6b5b0ff28e295c39f"
+        },
+        {
+            "type": "file",
+            "name": "src/errors/AppErrors.ts",
+            "size": 234,
+            "hash": "7060e1a1d6974b1f5b51ab61d7f5335fade3569f015a4f2f696cd06eb8ee1f44"
+        },
+        {
+            "type": "file",
+            "name": "src/database/prismadb.ts",
+            "size": 363,
+            "hash": "59d51ef82d7f01ff0a38f1f70c973e2587dabb1916af7947da029093641d7160"
+        },
+        {
+            "type": "file",
+            "name": "src/middleware/ensureAuthenticatedClient.ts",
+            "size": 735,
+            "hash": "e1b64a3bf288c373d25ff573a81a12914db890cdb66bf4521baecfdf8c78080e"
+        },
+        {
+            "type": "file",
+            "name": "src/middleware/ensureAuthenticateMKSolutions.ts",
+            "size": 1455,
+            "hash": "466a1535f3dbdd08a7f48a3d0885979d2fa796bc750e0ce90fddc41fd5d83be7"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/Clients"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/benefits"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/connections"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/benefits.routes.ts",
+            "size": 385,
+            "hash": "282708157dada94b377f94fa5c5e3138bbeb65cdd5057cfc9703baae71870f2b"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/mksolutions"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/clients.routes.ts",
+            "size": 291,
+            "hash": "b32744f5889dd8cb7d8b3d41935520dd10e64387655e6fad4b6c029853b9e9ac"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/connections.routes.ts",
+            "size": 837,
+            "hash": "dab0468cb30a604ffe40da1005714c394892742d234411747fea06dac9e31a9d"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/contracts.routes.ts",
+            "size": 846,
+            "hash": "4fcc9cef66ee579f67b935b10ca800af579b0015452b6a3df4ae03a6972ea11c"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/index.ts",
+            "size": 539,
+            "hash": "dee850292573e77a90081eb887c96b99a1b5be808d7aebaa357adf6fbd2b2fb8"
+        },
+        {
+            "type": "file",
+            "name": "src/routes/invoices.routes.ts",
+            "size": 1533,
+            "hash": "5b5f30910913080f2dca2b1ddfa042324b30d93e1cd51a8e30b1f65c29c73375"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/Clients/useCases"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/benefits/useCase"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/connections/useCases"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/IMKSolutionsRepository.js",
+            "size": 127,
+            "hash": "bf6d912eaea6a6b1ab9aab664221f117ecddd347a64bb61168043f9a9756a3ba"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/IMKSolutionsRepository.js.map",
+            "size": 162,
+            "hash": "5433e4b1b463143fe0502d021bd1d153a4603e246d8182287d054df85c0f8eaa"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/mksolutions/dtos"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/mksolutions/implentations"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/Clients/useCases"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/benefits/useCase"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/connections/useCases"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/IMKSolutionsRepository.ts",
+            "size": 1218,
+            "hash": "b93f728a4afdf07958ec498cc0021584187c488eaefe263d7d2009a64836d802"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/mksolutions/dtos"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/mksolutions/implentations"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/Clients/useCases/AcceptContract"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/Clients/useCases/Session"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/benefits/useCase/getBenefitsController.js",
+            "size": 1435,
+            "hash": "399249435d35c44da0f5920ad4725c6c807643f25668078baa32f0251e2d023a"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/benefits/useCase/getBenefitsController.js.map",
+            "size": 509,
+            "hash": "d3260bf0496ccce309768265d2477040e1bcabb63a76d2c945d60420575baae8"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/benefits/useCase/getBenefitsUseCase.js",
+            "size": 2618,
+            "hash": "2202f8602c19b01a85888957abd645f5f3c6adc550e69617ecf9b9d5b40aa580"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/benefits/useCase/getBenefitsUseCase.js.map",
+            "size": 1411,
+            "hash": "727a73df2c22acbd53a8f561a6873b7469467b707f2795f23adc0d068eede0a3"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/connections/useCases/enableConnectionsBlocked"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/connections/useCases/getConnectionsBlocked"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/customerContracts"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/invoicePDF"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/invoicePix"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/invoicesDetailPreview"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/invoicesPayment"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/invoices/useCases/invoicesTextLine"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IEnableConnection.js",
+            "size": 122,
+            "hash": "ed2d189cb40b1069d9be3d3a9d70aa526a75b4f7d339355490a5f7e8d52d93e3"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IEnableConnection.js.map",
+            "size": 160,
+            "hash": "dd322a52408af0efb5072dd015dfab80c07758d08cb8cd3bcc61b9a0c9928866"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IFindContracts.js",
+            "size": 119,
+            "hash": "0f9e455c6477b5b49e5eabdd45b6145f761c65413692b7577af4c15305a1ed3d"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IFindContracts.js.map",
+            "size": 154,
+            "hash": "8e462b22c4aee2023db4571a24e7acfde96f44141d1c62ef3422a576bc58be97"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetConnectionsBlocked.js",
+            "size": 127,
+            "hash": "328c37927933cc5fdac06a058783915d43af261e70febee185d2c8cadafdaf90"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetConnectionsBlocked.js.map",
+            "size": 170,
+            "hash": "c818271d39c4e14c1ee5bfd1087ccf1f145ad7d60ad5161569ec637527a6df31"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetContracts.js",
+            "size": 118,
+            "hash": "169947e31214f5a0907becfb9d9fc131e81e1e9db586702dfe84352e553fc039"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetContracts.js.map",
+            "size": 152,
+            "hash": "cdcea1aeab4b62eaadffe7a885a90b192767d9b839b0fb85fb3812a755425f4c"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetPreviewPix.js",
+            "size": 119,
+            "hash": "e792d4d7abc11e500c7e6a07a9cc8b3faf3897b7c393261ca6d51a5123d24448"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IGetPreviewPix.js.map",
+            "size": 154,
+            "hash": "c636d9fb39ddb4bf46a85776134702d12c9c1bfd4d984533a30d410fc4d23d95"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IMKInvoices.js",
+            "size": 116,
+            "hash": "2b6d355af338f8efe2c3845e94c52eed58b0a12aa09d46fb236bfab346098acb"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/IMKInvoices.js.map",
+            "size": 148,
+            "hash": "aae036f71cce274668a0561cb54aefac409108a8d9478be8933ba0989ff3cd48"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/ITokenAuthorization.js",
+            "size": 124,
+            "hash": "d39661b776f4e9504b65c6bb7936f21c2dc5aca41a6a406cba0bfdb226ee6f39"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/dtos/ITokenAuthorization.js.map",
+            "size": 164,
+            "hash": "a0188b09dc16e63b989457691f04073c7321dbc43087229a9deb0ad5b1cc90cf"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/implentations/MKSolutions.js",
+            "size": 9769,
+            "hash": "53dfb5af02e83424cd927952cf39608b9db16be445eb5ed7a8aa2435c183066b"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/mksolutions/implentations/MKSolutions.js.map",
+            "size": 5732,
+            "hash": "c0477ff684618052213372aaf7329d844ff0aed7895cf8f3d3f48b19b642b38e"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/Clients/useCases/AcceptContract"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/Clients/useCases/Session"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/benefits/useCase/getBenefitsController.ts",
+            "size": 503,
+            "hash": "8d5fd9d29a3ba73a1a92f8de1490a646ad08fac0bf952b9949c2d29fb9adcd44"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/benefits/useCase/getBenefitsUseCase.ts",
+            "size": 1520,
+            "hash": "9675c57434ffc121e27312d68ce0d49a05ca8d0defc6c4cea96a981a9ffeb114"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/customerContracts"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/invoicePDF"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/invoicePix"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/invoicesDetailPreview"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/invoicesPayment"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/invoices/useCases/invoicesTextLine"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/connections/useCases/enableConnectionsBlocked"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/connections/useCases/getConnectionsBlocked"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IEnableConnection.ts",
+            "size": 198,
+            "hash": "936590e662db12796bd39380f774daec567b05f8b879a334a62c9e11dd3c662c"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IFindContracts.ts",
+            "size": 84,
+            "hash": "017fdec203f36e5dfa9d3ddea64b6c1a330a6b9d146a0b51a33042c10e5eec80"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IGetConnectionsBlocked.ts",
+            "size": 350,
+            "hash": "39c4bb1abb7ee22f8df44c0ef082709fccdeaeeeb1b2fb005a39e6cbfec32a39"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IGetContracts.ts",
+            "size": 270,
+            "hash": "cb2587e331b1b79ce55b5752ecab589944b56a14dbf76e244c850dd04aff0c57"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IGetPreviewPix.ts",
+            "size": 136,
+            "hash": "f661a24e87d99b922aa3955e7f125da71e8c99a125c7bd9e41690abe8bccfd8f"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/IMKInvoices.ts",
+            "size": 211,
+            "hash": "f96ab4c7d0994ae917c79ae0cb25adb126e505348225e13fb16207978619b070"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/dtos/ITokenAuthorization.ts",
+            "size": 78,
+            "hash": "1321be5e1f1f82c480433fa7bcfa9e3c8929eaafe313a305d0f66b30d8168750"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/mksolutions/implentations/MKSolutions.ts",
+            "size": 7689,
+            "hash": "e3dbdacd59dea5a6d999c80796209e86a98d40e4161745a3ec316e4809227330"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/AcceptContract/acceptContratctController.js",
+            "size": 3585,
+            "hash": "179f544084f607b1bdf9b7d5c4b5533c2d8c219cfc8c3192b63466303bfaa17e"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/AcceptContract/acceptContratctController.js.map",
+            "size": 2105,
+            "hash": "f4cfb8f4f47dfed28fa74b68411dc6c22ec1a4ed4ab9857b198c9e6a749dfbca"
+        },
+        {
+            "type": "folder",
+            "name": "dist/modules/Clients/useCases/AcceptContract/middleware"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/Session/sessionController.js",
+            "size": 1961,
+            "hash": "33de88525420c7f9e6f2e12afbf9be005af37ec9ce7e2932b3c4b4e036dd386a"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/Session/sessionController.js.map",
+            "size": 915,
+            "hash": "9e867a4354a53497840809b61aed22e673c373fb54c614650795747071db1e66"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsBlockedController.js",
+            "size": 1479,
+            "hash": "0268f6298c089e5149baca2f2f73aa5afcf934827a6835e1c4a4c1cd8dc5d2b2"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsBlockedController.js.map",
+            "size": 564,
+            "hash": "67203ca8cc4d33f474ed54294b223f1256efec794746cb6a092222430923a7c8"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsUseCase.js",
+            "size": 1892,
+            "hash": "d69dcd71a456240039bcfd2ace8803f943b872a946ba654400932ebda01bde10"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsUseCase.js.map",
+            "size": 670,
+            "hash": "ba7cc94daf58b71e2ce0cd3e35573e44357c9a0d1dccfa43c3dd250ab1d2f079"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/getConnectionsBlocked/getConnectionsBlockedController.js",
+            "size": 1439,
+            "hash": "f27cc1a32c4ff4a0a17919485bd8707b5bfaba0f08b1537513995a191797f477"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/getConnectionsBlocked/getConnectionsBlockedController.js.map",
+            "size": 565,
+            "hash": "2cd01e63fedbc147f342fb92b181179d56d1a7bc9e662bd5f182b03d1be76efb"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/getConnectionsBlocked/getConnectionsUseCases.js",
+            "size": 1665,
+            "hash": "dbdbb057d90c6699d4a78128e164278f5ae032b36ef3fb3446761816b1070bee"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/connections/useCases/getConnectionsBlocked/getConnectionsUseCases.js.map",
+            "size": 667,
+            "hash": "e23873605bf47029f25042d8218a313fad2554377233daa9b8aa1e710419adcd"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/customerContracts/customerContractsController.js",
+            "size": 1461,
+            "hash": "273fa48933f1e0f7e7b7ed8a4d5c8f3e0e59c911c6464e0e36e0df147e08105e"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/customerContracts/customerContractsController.js.map",
+            "size": 552,
+            "hash": "c0a0c98f9deddbcbaa3b04fb08b09d1c501b99ea70dbcab770d95e369273165f"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/customerContracts/customerContractsUseCase.js",
+            "size": 3274,
+            "hash": "68e3ab57a733159a6dc0e0c7069427abfb2a53fbd703395c12e4adfd7cd9d90d"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/customerContracts/customerContractsUseCase.js.map",
+            "size": 1657,
+            "hash": "a82972ccd1029312cde49d8f7ee16af062dfd255d48393692d325493a37972ff"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePDF/InvoicePdfController.js",
+            "size": 1362,
+            "hash": "725fedd7e2371d129cc3ab2b5adbcdb78c66c1194a38ccad620452aab8aa504b"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePDF/InvoicePdfController.js.map",
+            "size": 539,
+            "hash": "114538f5260a1a7b67ea4ff6395751ba05b93938ead272996bc615fc3945e128"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePDF/invoicePdfUseCase.js",
+            "size": 1258,
+            "hash": "051dd49259004b68aeda6fb83d1e34a61b6718c09185844b793c7bba7131de3c"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePDF/invoicePdfUseCase.js.map",
+            "size": 395,
+            "hash": "50f0bff6f15e45c3d4e1dbff691d6ab5350cf5a0c40b07b9830765b648dc3207"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePix/invoicePixController.js",
+            "size": 1397,
+            "hash": "a3fdd9af881c26b77ab0ba481cc304586b4b38289f5e7b314ec51fe9326caee1"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePix/invoicePixController.js.map",
+            "size": 580,
+            "hash": "e246cc1ec39f5e981d0db1508e2884c14dd9799d4fcc8b6f28939e559dc28407"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePix/invoicePixUseCase.js",
+            "size": 1638,
+            "hash": "34a3c0ca7c928928fc95543e74f373e80a4eac298b08f7c39dc98860de2e92b7"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicePix/invoicePixUseCase.js.map",
+            "size": 555,
+            "hash": "a3fdf237ef2beee62f35ca27099794cc01141565372431ca078949b695111ab1"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewController.js",
+            "size": 1510,
+            "hash": "bc325a34f505b289987b01dc65fe3f29193d63233b3cf8353c06654ef645c879"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewController.js.map",
+            "size": 613,
+            "hash": "c9792ee53525bb5befd5eb0207db421eccbc24d2db1da5ed48dc786f59724c43"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewUseCase.js",
+            "size": 1534,
+            "hash": "af0bcfb462bc2f79d8e2fb1d51302a1ccfede01523ec5e44f7890f7021dca9b8"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewUseCase.js.map",
+            "size": 574,
+            "hash": "9dd385f963cadefde370a37ff0b67dd10fba49accc1af9edbb181fdd62dbf33d"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesPayment/invoicesPaymentController.js",
+            "size": 1396,
+            "hash": "fd083cf33c86d52d457612b4d27f30cf20a71620adf19bba348211fc536b6826"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesPayment/invoicesPaymentController.js.map",
+            "size": 533,
+            "hash": "269ce70172eb6e3cb6b3bee759e7de55602b375453450ab17ba552fbeb70f5b4"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesPayment/invoicesPaymentUseCase.js",
+            "size": 1550,
+            "hash": "c32ef13c9278072ffc62818e5e0f7527c307d1b7a49def775b57213e6f11586b"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesPayment/invoicesPaymentUseCase.js.map",
+            "size": 561,
+            "hash": "bf46c205b10ece867dfdcf234d7faf6bd3023987d9962952776c306847b99e0b"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesTextLine/invoiceTextLineController.js",
+            "size": 1406,
+            "hash": "d0585a4d1c8793e540651f4ecbc43b5dc18330d762d48cdd46a40a474e60a5c2"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesTextLine/invoiceTextLineController.js.map",
+            "size": 535,
+            "hash": "65e53dba35f09b73e716c024a7807638f51725524308ceb17f3142f72073426d"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesTextLine/invoiceTextLineUseCase.js",
+            "size": 1299,
+            "hash": "0036fd5e7202d3cb2bf9c7685df1e92aed58ff27d83f23daab4f73cac1cb1d46"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/invoices/useCases/invoicesTextLine/invoiceTextLineUseCase.js.map",
+            "size": 433,
+            "hash": "465559810c5741553c7e7da96c4336d59ba885f8bb9d99762b4640c28693cc79"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/Clients/useCases/AcceptContract/acceptContratctController.ts",
+            "size": 2158,
+            "hash": "554772765464f6d4aea70668554eece5d5e6dd22d952dad77617de3bc83d0c97"
+        },
+        {
+            "type": "folder",
+            "name": "src/modules/Clients/useCases/AcceptContract/middleware"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/Clients/useCases/Session/sessionController.ts",
+            "size": 975,
+            "hash": "131c6fe0c5c02c3883b39cbffcca965a698777df70130a5790c20b26cc171877"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/customerContracts/customerContractsController.ts",
+            "size": 514,
+            "hash": "6af77cfcf0961f3c2d2599605fc823c43a293070212673b241567d0dd3bcf502"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/customerContracts/customerContractsUseCase.ts",
+            "size": 2199,
+            "hash": "61486a96432a0321519d435ab39ac83696def780e3dc75b881288e33ee1657b8"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicePDF/InvoicePdfController.ts",
+            "size": 444,
+            "hash": "cae67352025e37faca00183d500e8f0a14d924c771cc7e30f981aefee9e6acf4"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicePDF/invoicePdfUseCase.ts",
+            "size": 308,
+            "hash": "6ebea946f6b317daee76bf65eaf79e5e60859c420b7679fb03b8dd27d7a85bc6"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicePix/invoicePixController.ts",
+            "size": 477,
+            "hash": "077f628ad71afc4aa2d1c1d0e7e7226ce06c69fb2557a1875c4308b7ca568fde"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicePix/invoicePixUseCase.ts",
+            "size": 500,
+            "hash": "ecb540ce777ff7d11c51c2332be805536141152d47d415204b38681fb7b7bb47"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewController.ts",
+            "size": 539,
+            "hash": "e29682ae968ab4a127c6e9f7485293b69a552a3f453428fb16189e5d1b94ff45"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewUseCase.ts",
+            "size": 626,
+            "hash": "d57c909c6723483b50d8d5c873deee05cbaa86ae3bd77de01cdd057209c0ff81"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesPayment/invoicesPaymentController.ts",
+            "size": 433,
+            "hash": "fd90e3fd11548728c1ce004ff74f77378cbd1187e2907551bd8e432c3ce5eb3a"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesPayment/invoicesPaymentUseCase.ts",
+            "size": 553,
+            "hash": "b2db285b576f278fac9ef5dc6d91dc53e7da3806ac39915395cd9f07e9fa0f45"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesTextLine/invoiceTextLineController.ts",
+            "size": 470,
+            "hash": "52e27e11203dedd8ef3a5663e67eb3630573e16a6bdb62288a02d48fc966ad7b"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/invoices/useCases/invoicesTextLine/invoiceTextLineUseCase.ts",
+            "size": 334,
+            "hash": "22e9c029be10fbbf835786276ee84f3e5ad40452ef6e4a2cdfe9866dabe123aa"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsBlockedController.ts",
+            "size": 519,
+            "hash": "99efb3170419b89bdc6d4be12f4c53bd2fe89f17845eafa956838b3045a8b95e"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/connections/useCases/enableConnectionsBlocked/enableConnectionsUseCase.ts",
+            "size": 883,
+            "hash": "d62a7326023a0fe8b3ab72236c7b9008d4b3b3630f7cc31a3d3827fcff357038"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/connections/useCases/getConnectionsBlocked/getConnectionsBlockedController.ts",
+            "size": 488,
+            "hash": "1266ed33d60eb6a47b1092c8070cf5952a74eb6745044d6eaeff430be8a3f626"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/connections/useCases/getConnectionsBlocked/getConnectionsUseCases.ts",
+            "size": 662,
+            "hash": "2767962eab386d880aed00b2ee6333e28aaf89ecf47b205982472398feffcb27"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/AcceptContract/middleware/multerConfig.js",
+            "size": 1261,
+            "hash": "645a7db52e1f04187453f4fe254256a72967d0719674a050459520ee533e3ae8"
+        },
+        {
+            "type": "file",
+            "name": "dist/modules/Clients/useCases/AcceptContract/middleware/multerConfig.js.map",
+            "size": 1169,
+            "hash": "f51c5df88a49464d5d44d6a64d1d9427618c75c12ba44b48f3824219b19bfff6"
+        },
+        {
+            "type": "file",
+            "name": "src/modules/Clients/useCases/AcceptContract/middleware/multerConfig.ts",
+            "size": 891,
+            "hash": "4ba192ad835b6b3d5534a53ebb88a2224009f38600db290677b41bca2a044870"
+        }
+    ]
+}

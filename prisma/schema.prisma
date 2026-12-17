@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model mk_contratos {
+  cancelado                              String?                                  @default("N") @db.Char(1)
+  cliente                                Int
+  adesao                                 DateTime                                 @db.Date
+  previsao_vencimento                    DateTime?                                @db.Date
+  plano_acesso                           Int
+  bloquear_automaticamente               Int?
+  forma_pgto                             Int?
+  profile_pgto                           Int?
+  vendedor                               Int?
+  renovado_ate                           DateTime?                                @db.Date
+  historico_eventos                      String?
+  aceita_emails                          String?                                  @db.Char(1)
+  bloq_auto_contrato                     Int?
+  dia_vencimento                         Int?
+  contrato_eletronico                    String?                                  @db.Char(1)
+  codcontrato                            Int                                      @id @default(autoincrement())
+  vlr_adesao                             Float?
+  parcelamento_adesao                    Int?
+  codigo_os                              Int?
+  numero_ips                             Int?
+  primeiro_vencimento                    DateTime?                                @db.Date
+  percentual_multa                       Float?
+  percentual_acrescimo                   Float?
+  aceita_pgto_sac                        String?                                  @db.Char(1)
+  percentual_multa_sac                   Float?
+  precisa_renovar                        String?                                  @db.Char(1)
+  pre_pago                               String?                                  @db.Char(1)
+  desconto_aplicado                      Int?
+  dt_cancelamento                        DateTime?                                @db.Date
+  user_cancelamento                      String?                                  @db.VarChar(50)
+  motivo_cancelamento                    String?
+  remover_parcelas_restantes             String?                                  @db.Char(1)
+  parcelas_a_remover                     String?                                  @db.VarChar(30)
+  remover_conexao                        String?                                  @db.Char(1)
+  dt_agendada_remocao                    DateTime?                                @db.Date
+  historico_alteracao                    String?
+  novo_dia_vencimento                    Int?
+  novo_plano                             Int?
+  parcelas_a_alterar                     String?                                  @db.VarChar(30)
+  agencia_debito                         Int?
+  id_cliente_banco                       String?                                  @db.VarChar(14)
+  nf_21                                  String?                                  @db.Char(1)
+  nf_pre                                 String?                                  @db.Char(1)
+  altera_valor_cancel                    String?                                  @db.Char(1)
+  vlr_parcial_cancelamento               Float?
+  altera_valor_alter                     String?                                  @db.Char(1)
+  vlr_parcial_alteracao                  Float?
+  regra_comissao                         Int?
+  pre_cadastro                           Int?
+  contrato_assinado                      String?                                  @db.Char(1)
+  dt_assinatura                          DateTime?                                @db.Date
+  grupo                                  Int?
+  subgrupo                               Int?
+  bloqueia_por_os                        String?                                  @db.Char(1)
+  renovar_auto                           String?                                  @db.Char(1)
+  ignora_renovacao_auto                  String?                                  @default("N") @db.Char(1)
+  renovar_por_valor_parcela              String?                                  @db.Char(1)
+  tmp_com_mensalidade                    String?                                  @db.Char(1)
+  tmp_dt_vencimento                      DateTime?                                @db.Date
+  tmp_vlr_parcela                        Float?
+  inativar_conexao                       String?                                  @default("N") @db.VarChar(1)
+  inativar_cliente                       String?                                  @default("N") @db.VarChar(1)
+  comodato                               Int?
+  id_cliente_empresa                     String?                                  @db.VarChar(26)
+  recibo_numerado                        String?                                  @db.Char(1)
+  nova_forma_pgto                        Int?
+  nova_profile                           Int?
+  comodato_simples                       String?                                  @db.Char(1)
+  descricao_comodato                     String?
+  dt_comodato                            DateTime?                                @db.Date
+  obs_comodato                           String?
+  tmp_login                              String?                                  @db.VarChar(100)
+  conceder_desconto_inatividade          String?                                  @db.Char(1)
+  unidade_financeira                     String?                                  @db.VarChar(30)
+  operador                               String?                                  @db.VarChar(30)
+  com_reg_retorno                        String?                                  @db.Char(1)
+  com_dt_ret                             DateTime?                                @db.Date
+  com_hr_ret                             String?                                  @db.VarChar(10)
+  com_desc_equipamento_ret               String?
+  com_obs_ret                            String?
+  com_operador_ret                       String?                                  @db.VarChar(30)
+  com_os_ret                             Int?
+  vlr_renovacao                          Float?
+  modelo_nf                              String?                                  @db.VarChar(5)
+  sup_plano_difere                       String?                                  @db.Char(1)
+  sup_contratos_vencidos                 String?                                  @db.Char(1)
+  sup_parcelas_por_vencer                Int?
+  sup_parcelas_vencidas                  Int?
+  sup_canc_com_con                       String?                                  @db.Char(1)
+  sup_cont_sem_con                       String?                                  @db.Char(1)
+  sup_dias_parc_atrasadas                Int?
+  comodato_dt_ret                        DateTime?                                @db.Date
+  comodato_hr_ret                        String?                                  @db.VarChar(10)
+  comodato_ret                           String?                                  @db.Char(1)
+  comodato_info_ret                      String?
+  comodato_ret_num_os                    Int?
+  sup_prob_ret_com                       String?                                  @db.Char(1)
+  sup_canc_com_parc                      Int?
+  sup_vlr_ult_parcela                    Float?
+  sup_vlr_parc_df_plano                  String?                                  @db.Char(1)
+  sup_tx_como_renovar                    String?                                  @db.VarChar(20)
+  nfse                                   String?                                  @db.VarChar(1)
+  motivo_cancelamento_2                  Int?
+  ignora_update_conexao                  String?                                  @db.Char(1)
+  dias_referencia                        Int?
+  tx_ref_dias_cancelamento               String?                                  @db.VarChar(50)
+  tx_ref_dias_alteracao                  String?                                  @db.VarChar(50)
+  suspenso                               String?                                  @default("N") @db.Char(1)
+  suspenso_dt                            DateTime?                                @db.Date
+  suspenso_hr                            String?                                  @db.VarChar(10)
+  suspenso_operador                      String?                                  @db.VarChar(50)
+  suspenso_motivo                        Int?
+  cd_conta_tmp_alteracao                 Int?
+  metodo_faturamento                     String?                                  @db.VarChar(1)
+  versao                                 String?                                  @db.VarChar(1)
+  dias_red_banda                         Int?
+  fat_auto                               String?                                  @db.VarChar(1)
+  cd_regra_faturamento                   Int?
+  cd_endereco_nf                         BigInt?
+  aguarda_ativacao                       String?                                  @db.VarChar(1)
+  data_hora_ativacao                     DateTime?                                @db.Timestamp(6)
+  user_ativacao                          String?                                  @db.VarChar(100)
+  cd_contrato_vinculado                  Int?
+  cd_endereco_nfse                       Int?
+  iptv_conteudo_adulto                   String?                                  @db.VarChar(10)
+  dt_venda                               DateTime?                                @db.Date
+  dt_ativacao                            DateTime?                                @db.Date
+  obs_cancelamento_sist                  String?
+  obs_alteracao_sist                     String?
+  obs_nf                                 String?
+  cd_empresa                             Int?
+  dt_agendada_inativ_conex               DateTime?                                @db.Date
+  dt_agendada_inativ_cli                 DateTime?                                @db.Date
+  cd_lead                                Int?
+  cd_perfil_cartao_credito               Int?
+  cd_regua_configuracao                  Int?
+  dt_hr_insert                           DateTime?                                @db.Timestamp(6)
+  guid_id_gerecao                        String?                                  @db.VarChar(50)
+  abrir_os_retirada                      String?                                  @db.VarChar(1)
+  tv_cod_assinante                       String?                                  @db.VarChar(80)
+  tv_idorder                             String?                                  @db.VarChar
+  cd_tabela_sla                          Int?
+  rever_contas_antes_faturar             String?                                  @db.VarChar(1)
+  tipo_plano                             Int?
+  ignora_fatura_na_geracao_conta         String?                                  @default("N") @db.VarChar(1)
+  criar_conta_pelo_vlr_sugerido          String?                                  @default("N") @db.Char(1)
+  erro_ao_ativar_auto                    String?                                  @default("N") @db.Char(1)
+  cd_agrupador                           Int?
+  plano_contas_adesao                    String?                                  @db.VarChar(50)
+  obs_adesao                             String?
+  vlr_adesao_condicao                    Decimal?                                 @db.Decimal(9, 2)
+  parcelamento_adesao_condicao           Int?
+  consultor_crm                          Int?
+  enviar_bv                              String?                                  @db.Char(1)
+  email_dst_bv                           String?                                  @db.VarChar(200)
+  assunto_bv                             String?                                  @db.VarChar(200)
+  tx_bv                                  String?
+  gravar_modelo_bv                       String?                                  @db.Char(1)
+  gravar_modelo_bv_plano                 String?                                  @db.Char(1)
+  gravar_bv_default                      String?                                  @db.Char(1)
+  cd_bv                                  Int?
+  forma_pgto_ade                         Int?
+  gerar_adesao_imediata                  String?                                  @db.Char(1)
+  adesao_gerada                          String?                                  @default("N") @db.Char(1)
+  gerar_ade_agora                        String?                                  @default("N") @db.Char(1)
+  obs_extra_nf                           String?                                  @db.VarChar(50)
+  tv_usuario                             String?                                  @db.VarChar(120)
+  tv_senha                               String?                                  @db.VarChar(80)
+  conta_email_bv                         Int?
+  tv_situacao                            String                                   @default("N") @db.Char(1)
+  cd_composicao_derivacao                Int?
+  num_terminal_telefonico                String?                                  @db.VarChar(20)
+  licenca_codigo_integracao              String?                                  @db.VarChar
+  cd_nat_operacao_extra                  Int?
+  primeira_parc_adesao                   DateTime?                                @db.Date
+  data_fidelidade                        DateTime?                                @db.Date
+  destacar_ir_nf_21_22                   String?                                  @db.Char(1)
+  lead_externo                           Int?
+  destacar_pis_nf_21_22                  String?                                  @db.Char(1)
+  destacar_cofins_nf_21_22               String?                                  @db.Char(1)
+  destacar_cssl_nf_21_22                 String?                                  @db.Char(1)
+  endereco_cobranca                      String?                                  @db.VarChar(50)
+  gerar_desconto_icms                    String?                                  @db.Char(1)
+  destacar_irpj_nf_21_22                 String?                                  @db.Char(1)
+  obs_migracao                           String?                                  @db.VarChar
+  obs_fidelidade                         String?
+}
+
+
+model mk_contratos_gerados {
+  codemissao                                                                       Int                        @id @default(autoincrement())
+  texto_contrato                                                                   String?
+  contatado                                                                        String?
+  contratante                                                                      String?
+  emissao                                                                          DateTime?                  @db.Date
+  contrato                                                                         Int?
+  tipo_contrato                                                                    Int?
+  cd_perfil_contrato                                                               Int?
+  status                                                                           Int?
+  dh_geracao                                                                       DateTime?                  @db.Timestamp(6)
+  titulo                                                                           String?                    @db.VarChar(100)
+  cd_registro_aceite                                                               Int?
+  gerar_aceite                                                                     String?                    @db.Char
+}

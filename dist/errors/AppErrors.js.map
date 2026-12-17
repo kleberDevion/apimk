@@ -1,0 +1,1 @@
+{"version":3,"file":"AppErrors.js","sourceRoot":"","sources":["../../src/errors/AppErrors.ts"],"names":[],"mappings":";;;AAAA,MAAa,SAAS;IAIlB,YAAY,OAAe,EAAE,UAAU,GAAG,GAAG;QACzC,IAAI,CAAC,OAAO,GAAG,OAAO,CAAC;QACvB,IAAI,CAAC,UAAU,GAAG,UAAU,CAAC;IACjC,CAAC;CACJ;AARD,8BAQC"}

@@ -1,0 +1,23 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.invoicesRoutes = void 0;
+const express_1 = require("express");
+const invoicesPaymentController_1 = require("../modules/invoices/useCases/invoicesPayment/invoicesPaymentController");
+const ensureAuthenticatedClient_1 = require("../middleware/ensureAuthenticatedClient");
+const InvoicePdfController_1 = require("../modules/invoices/useCases/invoicePDF/InvoicePdfController");
+const invoiceTextLineController_1 = require("../modules/invoices/useCases/invoicesTextLine/invoiceTextLineController");
+const invoicePixController_1 = require("../modules/invoices/useCases/invoicePix/invoicePixController");
+const invoicesDetailPreviewController_1 = require("../modules/invoices/useCases/invoicesDetailPreview/invoicesDetailPreviewController");
+const invoicesRoutes = (0, express_1.Router)();
+exports.invoicesRoutes = invoicesRoutes;
+const invoicesPaymentController = new invoicesPaymentController_1.InvoicesPaymentController();
+const invoicesPdfController = new InvoicePdfController_1.InvoicePdfController();
+const invoicesTextLineController = new invoiceTextLineController_1.InvoiceTextLineController();
+const invoicesPixController = new invoicePixController_1.InvoicePixController();
+const invoicesDetailPreviewPIXController = new invoicesDetailPreviewController_1.InvoicesDetailPreviewController();
+invoicesRoutes.post("/", ensureAuthenticatedClient_1.ensureAuthenticatedClient, invoicesPaymentController.handle);
+invoicesRoutes.post("/pdf", ensureAuthenticatedClient_1.ensureAuthenticatedClient, invoicesPdfController.handle);
+invoicesRoutes.post("/barcode", ensureAuthenticatedClient_1.ensureAuthenticatedClient, invoicesTextLineController.handle);
+invoicesRoutes.post("/previewpix", ensureAuthenticatedClient_1.ensureAuthenticatedClient, invoicesDetailPreviewPIXController.handle);
+invoicesRoutes.post("/pix", ensureAuthenticatedClient_1.ensureAuthenticatedClient, invoicesPixController.handle);
+//# sourceMappingURL=invoices.routes.js.map
