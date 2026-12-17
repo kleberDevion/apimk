@@ -7,10 +7,13 @@
  *   node scripts/start.mjs dev -p 3001     desenvolvimento com reload na porta escolhida
  *   node scripts/start.mjs start -p 3001   produção a partir de dist/ na porta escolhida
  *
- * Pelo npm, use sempre `--` antes das opções:
+ * Pelo npm, o jeito padrão é usar `--` antes das opções:
  *   npm run dev -- -p 3001
  *   npm run build -- -p 3001
  *   npm start -- -p 3001
+ *
+ * Também funciona `npm run dev -p 3001` / `npm run build -p 3001` / `npm start -p 3001`
+ * (neste npm o `-p` é consumido e o número chega sozinho no script).
  *
  * Sem -p, usa a variável PORT do ambiente; se ela não existir, usa 3001.
  */
@@ -50,6 +53,9 @@ for (let i = 0; i < args.length; i += 1) {
     value = arg.slice('--port='.length);
   } else if (arg.startsWith('-p=')) {
     value = arg.slice('-p='.length);
+  } else if (/^\d+$/.test(arg)) {
+    // `npm run dev -p 3001` pode chegar aqui só com o número.
+    value = arg;
   } else {
     console.error(`✖ Opção desconhecida: "${arg}".`);
     usage();

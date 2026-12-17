@@ -28,5 +28,12 @@ app.use((err: Error, request: Request, response: Response, next: NextFunction) =
     })
 })
 
-const port = 3001;
-app.listen(port, ()=> {console.log(`Server is Running ${port}`)})
+const DEFAULT_PORT = 3001;
+const configuredPort = process.env.PORT?.trim();
+const port = configuredPort ? Number(configuredPort) : DEFAULT_PORT;
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`PORT inválida: "${configuredPort}". Use um número entre 1 e 65535.`);
+}
+
+app.listen(port, () => { console.log(`Server is Running ${port}`); });
