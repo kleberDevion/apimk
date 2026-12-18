@@ -392,6 +392,33 @@ def remove_cpf(connection: DatabaseConnection, cpf: str) -> bool:
     return _parse_single_count(output, "removidos") > 0
 
 
+def remove_cpfs(connection: DatabaseConnection, cpfs: list[str]) -> int:
+    unique: list[str] = []
+    seen: set[str] = set()
+    for cpf in cpfs:
+        normalized = normalize_cpf(cpf)
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            unique.append(normalized)
+
+    removed_total = 0
+    for start in range(0, len(unique), IMPORT_CHUNK_SIZE):
+        chunk = unique[start:start + IMPORT_CHUNK_SIZE]
+        variables = {f"cpf_{index}": cpf for index, cpf in enumerate(chunk)}
+        placeholders = ", ".join(f":'cpf_{index}'" for index in range(len(chunk)))
+        sql = f"""
+            WITH deleted AS (
+                DELETE FROM client_terms_acceptances
+                WHERE cpf IN ({placeholders})
+                RETURNING 1
+            )
+            SELECT count(*) AS removidos FROM deleted
+        """
+        output = connection.run(sql, variables=variables, csv_output=True)
+        removed_total += _parse_single_count(output, "removidos")
+    return removed_total
+
+
 def reopen_cpf(connection: DatabaseConnection, cpf: str) -> bool:
     sql = """
         WITH updated AS (
@@ -964,7 +991,7 @@ class TermsApp:
         self.import_button.pack(side=tk.LEFT, padx=(8, 0))
         self.add_cpf_button = ttk.Button(toolbar, text="Adicionar CPF", command=self.add_cpf_dialog)
         self.add_cpf_button.pack(side=tk.LEFT, padx=(6, 0))
-        self.remove_cpf_button = ttk.Button(toolbar, text="Remover CPF", command=self.remove_selected)
+        self.remove_cpf_button = ttk.Button(toolbar, text="Remover CPF(s)", command=self.remove_selected)
         self.remove_cpf_button.pack(side=tk.LEFT, padx=(6, 0))
         self.reopen_button = ttk.Button(toolbar, text="Reabrir aceite", command=self.reopen_selected)
         self.reopen_button.pack(side=tk.LEFT, padx=(6, 0))
@@ -987,7 +1014,7 @@ class TermsApp:
             table_frame,
             columns=(),
             show="headings",
-            selectmode="browse",
+            selectmode="extended",
         )
 
         self.tree.tag_configure("pending", foreground="#b45309")
@@ -1005,6 +1032,10 @@ class TermsApp:
 
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
         self.tree.bind("<Double-1>", self._open_selected_terms)
+        self.tree.bind("<ButtonPress-1>", self._on_tree_press)
+        self.tree.bind("<B1-Motion>", self._on_tree_drag)
+        self.tree.bind("<ButtonRelease-1>", self._on_tree_release)
+        self._drag_anchor_iid: str | None = None
 
         detail = ttk.Label(main, textvariable=self.detail_var, foreground="#444444")
         detail.pack(fill=tk.X, pady=(6, 0))
@@ -1252,13 +1283,15 @@ class TermsApp:
         return filtered
 
     def render_rows(self) -> None:
-        selected_row = self._selected_row()
+        selected_rows = self._selected_rows()
+        selected_object_ids = {id(row) for row in selected_rows}
 
         for item_id in self.tree.get_children():
             self.tree.delete(item_id)
         self._iid_rows = {}
 
         filtered = self._filtered_rows()
+        selected_item_ids: list[str] = []
         for index, row in enumerate(filtered):
             item_id = f"row-{index}"
             self._iid_rows[item_id] = row
@@ -1282,8 +1315,9 @@ class TermsApp:
                 )
                 tags = ()
             self.tree.insert("", tk.END, iid=item_id, values=values, tags=tags)
-            if selected_row is not None and row is selected_row:
-                self.tree.selection_set(item_id)
+            if id(row) in selected_object_ids:
+                selected_item_ids.append(item_id)
+        self._select_tree_items(selected_item_ids)
 
         if self.view_mode == "terms":
             pending_count = sum(1 for row in self.rows if row.get("status") == "pending")
@@ -1300,24 +1334,91 @@ class TermsApp:
 
         self._update_detail()
 
-    def _selected_row(self) -> dict | None:
-        selection = self.tree.selection()
+    def _selected_rows(self) -> list[dict]:
+        selection = set(self.tree.selection())
         if not selection:
+            return []
+        rows = []
+        for item_id in self.tree.get_children():
+            if item_id in selection:
+                row = self._iid_rows.get(item_id)
+                if row is not None:
+                    rows.append(row)
+        return rows
+
+    def _selected_row(self) -> dict | None:
+        rows = self._selected_rows()
+        return rows[0] if len(rows) == 1 else None
+
+    def _select_tree_items(self, item_ids: list[str]) -> None:
+        for existing in self.tree.selection():
+            self.tree.selection_remove(existing)
+        if not item_ids:
+            return
+        self.tree.selection_set(item_ids[0])
+        for item_id in item_ids[1:]:
+            self.tree.selection_add(item_id)
+
+    def _on_tree_press(self, event) -> None:
+        region = self.tree.identify_region(event.x, event.y)
+        row_id = self.tree.identify_row(event.y)
+        if region in ("cell", "tree") and row_id:
+            self._drag_anchor_iid = row_id
+        else:
+            self._drag_anchor_iid = None
+
+    def _on_tree_drag(self, event) -> str | None:
+        if not self._drag_anchor_iid:
             return None
-        return self._iid_rows.get(selection[0])
+        children = self.tree.get_children()
+        if not children or self._drag_anchor_iid not in children:
+            return None
+
+        height = max(1, self.tree.winfo_height())
+        if event.y < 8:
+            self.tree.yview_scroll(-1, "units")
+        elif event.y > height - 8:
+            self.tree.yview_scroll(1, "units")
+
+        current_iid = self.tree.identify_row(event.y)
+        if not current_iid:
+            if event.y <= 0:
+                current_iid = children[0]
+            elif event.y >= height:
+                current_iid = children[-1]
+            else:
+                return "break"
+        if current_iid not in children:
+            return "break"
+
+        anchor_index = children.index(self._drag_anchor_iid)
+        current_index = children.index(current_iid)
+        start, end = sorted((anchor_index, current_index))
+        self._select_tree_items(list(children[start:end + 1]))
+        self._update_detail()
+        return "break"
+
+    def _on_tree_release(self, _event=None) -> None:
+        self._drag_anchor_iid = None
 
     def _on_select(self, _event=None) -> None:
         self._update_detail()
 
     def _update_detail(self) -> None:
-        row = self._selected_row()
+        rows = self._selected_rows()
         if self.view_mode == "generic":
-            if not row:
+            if not rows:
                 self.detail_var.set(
                     f"Tabela {self.current_table} · {len(self.current_columns)} coluna(s) · "
                     f"{len(self.rows)} linha(s) carregada(s) · visualize os dados acima."
                 )
                 return
+            if len(rows) > 1:
+                self.detail_var.set(
+                    f"{len(rows)} linha(s) selecionada(s) na tabela {self.current_table}."
+                )
+                return
+            row = rows[0]
             parts = [
                 f"{column}={row.get(column, '') or ''}"
                 for column in self.current_columns
@@ -1328,11 +1429,21 @@ class TermsApp:
             self.detail_var.set(text)
             return
 
-        if not row:
+        if not rows:
             self.detail_var.set(
-                "Selecione um registro para ver os detalhes. Cadastre um CPF manualmente para habilitar o popup."
+                "Selecione um registro para ver os detalhes. Arraste o mouse sobre vários CPFs "
+                "para selecionar e depois use 'Remover CPF(s)'."
             )
             return
+        if len(rows) > 1:
+            pending_count = sum(1 for row in rows if row.get("status") == "pending")
+            accepted_count = sum(1 for row in rows if row.get("status") == "accepted")
+            self.detail_var.set(
+                f"{len(rows)} CPF(s) selecionado(s) · {pending_count} pendente(s) · "
+                f"{accepted_count} aceito(s) · use 'Remover CPF(s)' para excluir."
+            )
+            return
+        row = rows[0]
         status = status_label(str(row.get("status", "")))
         self.detail_var.set(
             f"{status} · CPF {format_cpf(str(row.get('cpf', '')))} · "
@@ -1462,32 +1573,60 @@ class TermsApp:
     def _require_selected(self, action_description: str) -> dict | None:
         if self.current_table != TERMS_TABLE:
             return None
-        row = self._selected_row()
-        if row is None:
+        rows = self._selected_rows()
+        if not rows:
             messagebox.showinfo(
                 "Selecione um registro",
                 f"Selecione um CPF na lista para {action_description}.",
                 parent=self.root,
             )
-        return row
+            return None
+        if len(rows) > 1:
+            messagebox.showinfo(
+                "Selecione apenas um registro",
+                f"Selecione apenas um CPF para {action_description}.",
+                parent=self.root,
+            )
+            return None
+        return rows[0]
 
     def remove_selected(self) -> None:
-        row = self._require_selected("remover")
-        if row is None:
+        if self.current_table != TERMS_TABLE:
+            return
+        rows = self._selected_rows()
+        if not rows:
+            messagebox.showinfo(
+                "Selecione um registro",
+                "Selecione pelo menos um CPF na lista para remover (ou arraste o mouse sobre vários).",
+                parent=self.root,
+            )
             return
 
-        cpf = str(row.get("cpf", ""))
-        if not messagebox.askyesno(
-            "Confirmar remoção",
-            f"Remover o CPF {format_cpf(cpf)} do banco?\n\n"
-            "Se o aceite ainda não ocorreu, o popup deixará de aparecer para esse CPF."
-            f"{self._environment_confirm_suffix()}",
-            parent=self.root,
-        ):
+        cpfs = [str(row.get("cpf", "")) for row in rows if row.get("cpf")]
+        if not cpfs:
+            return
+
+        if len(cpfs) == 1:
+            message = (
+                f"Remover o CPF {format_cpf(cpfs[0])} do banco?\n\n"
+                "Se o aceite ainda não ocorreu, o popup deixará de aparecer para esse CPF."
+            )
+        else:
+            preview = ", ".join(format_cpf(cpf) for cpf in cpfs[:10])
+            if len(cpfs) > 10:
+                preview += f" ... e mais {len(cpfs) - 10}"
+            message = (
+                f"Remover {len(cpfs)} CPFs selecionados do banco?\n\n"
+                f"{preview}\n\n"
+                "Se o aceite ainda não ocorreu, o popup deixará de aparecer para esses CPFs."
+            )
+        message += self._environment_confirm_suffix()
+
+        if not messagebox.askyesno("Confirmar remoção", message, parent=self.root):
             return
 
         try:
-            removed = remove_cpf(self._get_connection(), cpf)
+            removed = remove_cpfs(self._get_connection(), cpfs)
         except Exception as exc:
             messagebox.showerror("Erro ao remover CPF", str(exc), parent=self.root)
             return
@@ -1495,7 +1634,13 @@ class TermsApp:
         if not removed:
             messagebox.showwarning(
                 "Registro não encontrado",
-                f"O CPF {format_cpf(cpf)} não foi encontrado no banco.",
+                "Nenhum dos CPFs selecionados foi encontrado no banco.",
+                parent=self.root,
+            )
+        elif len(cpfs) > 1:
+            messagebox.showinfo(
+                "CPFs removidos",
+                f"{removed} CPF(s) removido(s) do banco.",
                 parent=self.root,
             )
         self.refresh(silent=True)
