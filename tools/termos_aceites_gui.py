@@ -8,6 +8,8 @@ Termos de Uso:
 
   - listar e buscar CPFs cadastrados (pendentes e aceitos);
   - adicionar CPF manualmente;
+  - importar CPFs de arquivos CSV, TSV/TXT, XML, JSON e XLSX (procura o
+    campo "documento" e extrai os CPFs com 11 dígitos);
   - remover CPF;
   - reabrir o aceite de um CPF (volta a ficar pendente);
   - abrir a URL dos termos do registro selecionado.
@@ -28,19 +30,24 @@ Uso:
 
 import csv
 import io
+import json
 import os
+import re
 import shutil
 import socket
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.parse
 import uuid
 import webbrowser
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import tkinter as tk
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 APP_TITLE = "Painel Administrativo - PostgreSQL new_terms | Megalink"
 SSH_HOST = os.environ.get("TERMS_SSH_HOST", "vps-megalink")
@@ -57,6 +64,8 @@ DEFAULT_TERMS_URL = (
 DB_SCHEMA = "public"
 TERMS_TABLE = "client_terms_acceptances"
 GENERIC_ROW_LIMIT = 500
+IMPORT_FIELD_NAME = "documento"
+IMPORT_CHUNK_SIZE = 200
 
 ENV_LOCAL_LABEL = "Local (.env)"
 ENV_PROD_LABEL = "Produção (VPS via SSH)"
@@ -402,6 +411,357 @@ def reopen_cpf(connection: DatabaseConnection, cpf: str) -> bool:
     return _parse_single_count(output, "reabertos") > 0
 
 
+class ImportParseError(RuntimeError):
+    pass
+
+
+def normalize_field_name(value: str) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return text.strip().casefold()
+
+
+def _read_text_auto(path: Path) -> str:
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("latin-1", errors="replace")
+
+
+def _find_document_column(rows: list[list[str]]) -> tuple[int, int] | None:
+    for row_index, row in enumerate(rows[:50]):
+        for column_index, cell in enumerate(row):
+            if normalize_field_name(cell) == IMPORT_FIELD_NAME:
+                return row_index, column_index
+    return None
+
+
+def _detect_csv_delimiter(text: str, default: str = ",") -> str:
+    sample = "\n".join(line for line in text.splitlines()[:20] if line.strip())
+    if not sample:
+        return default
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=";,\t|")
+        return dialect.delimiter
+    except csv.Error:
+        pass
+    lines = sample.splitlines()
+    counts = {
+        delimiter: sum(line.count(delimiter) for line in lines)
+        for delimiter in (";", ",", "\t", "|")
+    }
+    best = max(counts, key=counts.get)
+    return best if counts[best] > 0 else default
+
+
+def _extract_document_values_tabular(text: str, delimiter: str | None = None) -> list[str]:
+    chosen = delimiter or _detect_csv_delimiter(text)
+    rows = list(csv.reader(io.StringIO(text), delimiter=chosen))
+    header = _find_document_column(rows)
+    if header is None:
+        raise ImportParseError(
+            f"Campo '{IMPORT_FIELD_NAME}' não encontrado no arquivo."
+        )
+    header_index, column_index = header
+    values = []
+    for row in rows[header_index + 1:]:
+        if len(row) <= column_index:
+            continue
+        value = str(row[column_index] or "").strip()
+        if value:
+            values.append(value)
+    return values
+
+
+def _xml_local_name(tag: str) -> str:
+    return str(tag).rsplit("}", 1)[-1]
+
+
+def _extract_document_values_xml(text: str) -> list[str]:
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ImportParseError(f"XML inválido: {exc}") from exc
+
+    values: list[str] = []
+
+    def walk(element: ET.Element) -> None:
+        for key, value in element.attrib.items():
+            if normalize_field_name(_xml_local_name(key)) == IMPORT_FIELD_NAME:
+                text_value = str(value or "").strip()
+                if text_value:
+                    values.append(text_value)
+
+        for key, value in element.attrib.items():
+            if normalize_field_name(_xml_local_name(key)) in ("nome", "name"):
+                if normalize_field_name(value) == IMPORT_FIELD_NAME:
+                    text_value = "".join(element.itertext()).strip()
+                    if text_value:
+                        values.append(text_value)
+                break
+
+        if normalize_field_name(_xml_local_name(element.tag)) == IMPORT_FIELD_NAME:
+            text_value = "".join(element.itertext()).strip()
+            if text_value:
+                values.append(text_value)
+
+        for child in element:
+            walk(child)
+
+    walk(root)
+    if not values:
+        raise ImportParseError(
+            f"Campo '{IMPORT_FIELD_NAME}' não encontrado no arquivo XML."
+        )
+    return values
+
+
+def _append_json_scalars(value, values: list[str]) -> None:
+    if isinstance(value, dict):
+        for nested in value.values():
+            _append_json_scalars(nested, values)
+    elif isinstance(value, list):
+        for nested in value:
+            _append_json_scalars(nested, values)
+    elif isinstance(value, bool) or value is None:
+        return
+    else:
+        text_value = str(value).strip()
+        if text_value:
+            values.append(text_value)
+
+
+def _extract_document_values_json(text: str) -> list[str]:
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ImportParseError(f"JSON inválido: {exc}") from exc
+
+    values: list[str] = []
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if normalize_field_name(key) == IMPORT_FIELD_NAME:
+                    _append_json_scalars(value, values)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(data)
+    if not values:
+        raise ImportParseError(
+            f"Campo '{IMPORT_FIELD_NAME}' não encontrado no arquivo JSON."
+        )
+    return values
+
+
+def _xlsx_shared_strings(archive: zipfile.ZipFile) -> list[str]:
+    if "xl/sharedStrings.xml" not in archive.namelist():
+        return []
+    root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+    strings = []
+    for item in root:
+        if _xml_local_name(item.tag) != "si":
+            continue
+        strings.append(
+            "".join(
+                node.text or ""
+                for node in item.iter()
+                if _xml_local_name(node.tag) == "t"
+            )
+        )
+    return strings
+
+
+def _xlsx_column_index(cell_ref: str) -> int | None:
+    letters = "".join(ch for ch in str(cell_ref or "") if ch.isalpha())
+    if not letters:
+        return None
+    index = 0
+    for letter in letters.upper():
+        index = index * 26 + (ord(letter) - ord("A") + 1)
+    return index - 1
+
+
+def _xlsx_cell_value(cell: ET.Element, shared_strings: list[str]) -> str:
+    cell_type = cell.attrib.get("t", "")
+    if cell_type == "inlineStr":
+        return "".join(
+            node.text or ""
+            for node in cell.iter()
+            if _xml_local_name(node.tag) == "t"
+        )
+    value_node = next(
+        (child for child in cell if _xml_local_name(child.tag) == "v"),
+        None,
+    )
+    raw = value_node.text if value_node is not None and value_node.text else ""
+    if cell_type == "s":
+        try:
+            return shared_strings[int(raw)]
+        except (ValueError, IndexError):
+            return ""
+    return raw
+
+
+def _extract_document_values_xlsx(path: Path) -> list[str]:
+    try:
+        archive = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as exc:
+        raise ImportParseError("Arquivo XLSX inválido.") from exc
+
+    with archive:
+        shared_strings = _xlsx_shared_strings(archive)
+        sheet_names = sorted(
+            name
+            for name in archive.namelist()
+            if re.match(r"xl/worksheets/sheet\d+\.xml$", name)
+        )
+        if not sheet_names:
+            raise ImportParseError("Nenhuma planilha encontrada no arquivo XLSX.")
+        for sheet_name in sheet_names:
+            try:
+                root = ET.fromstring(archive.read(sheet_name))
+            except ET.ParseError:
+                continue
+            rows: list[list[str]] = []
+            for row_element in root.iter():
+                if _xml_local_name(row_element.tag) != "row":
+                    continue
+                cells: dict[int, str] = {}
+                max_index = -1
+                for cell in row_element:
+                    if _xml_local_name(cell.tag) != "c":
+                        continue
+                    cell_index = _xlsx_column_index(cell.attrib.get("r", ""))
+                    if cell_index is None:
+                        cell_index = max_index + 1
+                    cells[cell_index] = _xlsx_cell_value(cell, shared_strings).strip()
+                    max_index = max(max_index, cell_index)
+                if cells:
+                    rows.append([cells.get(i, "") for i in range(max_index + 1)])
+            header = _find_document_column(rows)
+            if header is None:
+                continue
+            header_index, column_index = header
+            values = []
+            for row in rows[header_index + 1:]:
+                if len(row) <= column_index:
+                    continue
+                value = str(row[column_index] or "").strip()
+                if value:
+                    values.append(value)
+            return values
+
+    raise ImportParseError(
+        f"Campo '{IMPORT_FIELD_NAME}' não encontrado no arquivo XLSX."
+    )
+
+
+def extract_document_values(path: str | Path) -> list[str]:
+    file_path = Path(path)
+    if not file_path.is_file():
+        raise ImportParseError(f"Arquivo não encontrado: {file_path}")
+
+    suffix = file_path.suffix.lower()
+    if suffix == ".xml":
+        return _extract_document_values_xml(_read_text_auto(file_path))
+    if suffix == ".json":
+        return _extract_document_values_json(_read_text_auto(file_path))
+    if suffix in (".xlsx", ".xlsm"):
+        return _extract_document_values_xlsx(file_path)
+    if suffix == ".xls":
+        raise ImportParseError(
+            "Formato .xls antigo não é suportado. Salve a planilha como .xlsx ou .csv."
+        )
+    if suffix in (".csv", ".tsv", ".txt"):
+        text = _read_text_auto(file_path)
+        delimiter = "\t" if suffix == ".tsv" else None
+        return _extract_document_values_tabular(text, delimiter)
+
+    raise ImportParseError(
+        "Formato não suportado. Use CSV, TSV/TXT, XML, JSON ou XLSX."
+    )
+
+
+def extract_cpfs_from_file(path: str | Path) -> dict:
+    values = extract_document_values(path)
+    cpfs: list[str] = []
+    seen: set[str] = set()
+    ignored = 0
+    for value in values:
+        digits = normalize_cpf(value)
+        if len(digits) == 11:
+            if digits not in seen:
+                seen.add(digits)
+                cpfs.append(digits)
+        else:
+            ignored += 1
+    return {
+        "cpfs": cpfs,
+        "total_valores": len(values),
+        "ignorados": ignored,
+    }
+
+
+def import_cpfs(connection: DatabaseConnection, cpfs: list[str]) -> dict:
+    unique: list[str] = []
+    seen: set[str] = set()
+    for value in cpfs:
+        digits = normalize_cpf(value)
+        if len(digits) == 11 and digits not in seen:
+            seen.add(digits)
+            unique.append(digits)
+
+    if not unique:
+        return {"total": 0, "inseridos": 0, "ja_existentes": 0}
+
+    existing_output = connection.run(
+        "SELECT cpf FROM client_terms_acceptances",
+        csv_output=True,
+    )
+    existing = {
+        row["cpf"]
+        for row in csv.DictReader(io.StringIO(existing_output))
+        if row.get("cpf")
+    }
+    to_insert = [cpf for cpf in unique if cpf not in existing]
+    already_existing = len(unique) - len(to_insert)
+
+    inserted = 0
+    for start in range(0, len(to_insert), IMPORT_CHUNK_SIZE):
+        chunk = to_insert[start:start + IMPORT_CHUNK_SIZE]
+        variables: dict[str, str] = {}
+        placeholders = []
+        for index, cpf in enumerate(chunk):
+            variables[f"id_{index}"] = str(uuid.uuid4())
+            variables[f"cpf_{index}"] = cpf
+            placeholders.append(f"(:'id_{index}', :'cpf_{index}')")
+        sql = f"""
+            WITH inserted AS (
+                INSERT INTO client_terms_acceptances (id, cpf)
+                VALUES {", ".join(placeholders)}
+                ON CONFLICT (cpf) DO NOTHING
+                RETURNING 1
+            )
+            SELECT count(*) AS inseridos FROM inserted
+        """
+        output = connection.run(sql, variables=variables, csv_output=True)
+        inserted += _parse_single_count(output, "inseridos")
+
+    return {
+        "total": len(unique),
+        "inseridos": inserted,
+        "ja_existentes": already_existing + (len(to_insert) - inserted),
+    }
+
+
 def normalize_cpf(value: str) -> str:
     return "".join(ch for ch in (value or "") if ch.isdigit())
 
@@ -442,8 +802,8 @@ class TermsApp:
         self.refreshing = False
 
         root.title(APP_TITLE)
-        root.geometry("1380x680")
-        root.minsize(1000, 500)
+        root.geometry("1460x700")
+        root.minsize(1100, 520)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.search_var = tk.StringVar()
@@ -568,6 +928,12 @@ class TermsApp:
         )
         sidebar_hint.pack(anchor=tk.W, pady=(6, 0))
 
+        ttk.Checkbutton(
+            sidebar,
+            text="Atualizar (30s)",
+            variable=self.auto_refresh_var,
+        ).pack(anchor=tk.W, pady=(8, 0))
+
         main = ttk.Frame(body)
         main.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
@@ -590,28 +956,29 @@ class TermsApp:
         self.refresh_button = ttk.Button(toolbar, text="Atualizar (F5)", command=self.refresh)
         self.refresh_button.pack(side=tk.LEFT)
 
+        self.import_button = ttk.Button(
+            toolbar,
+            text="Importar arquivo (CSV/XML/XLSX...)",
+            command=self.import_file_dialog,
+        )
+        self.import_button.pack(side=tk.LEFT, padx=(8, 0))
         self.add_cpf_button = ttk.Button(toolbar, text="Adicionar CPF", command=self.add_cpf_dialog)
-        self.add_cpf_button.pack(side=tk.LEFT, padx=(8, 0))
+        self.add_cpf_button.pack(side=tk.LEFT, padx=(6, 0))
         self.remove_cpf_button = ttk.Button(toolbar, text="Remover CPF", command=self.remove_selected)
         self.remove_cpf_button.pack(side=tk.LEFT, padx=(6, 0))
         self.reopen_button = ttk.Button(toolbar, text="Reabrir aceite", command=self.reopen_selected)
         self.reopen_button.pack(side=tk.LEFT, padx=(6, 0))
-        self.open_url_button = ttk.Button(toolbar, text="Abrir URL dos termos", command=self.open_selected_terms)
+        self.open_url_button = ttk.Button(toolbar, text="Abrir URL", command=self.open_selected_terms)
         self.open_url_button.pack(side=tk.LEFT, padx=(6, 0))
 
         self._terms_buttons = (
+            self.import_button,
             self.add_cpf_button,
             self.remove_cpf_button,
             self.reopen_button,
             self.open_url_button,
         )
         self._set_terms_actions(False)
-
-        ttk.Checkbutton(
-            toolbar,
-            text="Atualizar (30s)",
-            variable=self.auto_refresh_var,
-        ).pack(side=tk.RIGHT)
 
         table_frame = ttk.Frame(main)
         table_frame.pack(fill=tk.BOTH, expand=True)
@@ -971,6 +1338,74 @@ class TermsApp:
             f"{status} · CPF {format_cpf(str(row.get('cpf', '')))} · "
             f"cadastrado em {row.get('criado_em', '')} · "
             f"URL: {row.get('terms_url', '') or '— (termos ainda não aceitos)'}"
+        )
+
+    def import_file_dialog(self) -> None:
+        if self.current_table != TERMS_TABLE:
+            return
+
+        file_path = filedialog.askopenfilename(
+            title="Importar CPFs para os Termos de Uso",
+            filetypes=[
+                ("Formatos suportados", "*.csv *.tsv *.txt *.xml *.json *.xlsx *.xlsm"),
+                ("CSV", "*.csv"),
+                ("XML", "*.xml"),
+                ("JSON", "*.json"),
+                ("Planilha Excel", "*.xlsx *.xlsm"),
+                ("Texto/TSV", "*.txt *.tsv"),
+                ("Todos os arquivos", "*.*"),
+            ],
+            parent=self.root,
+        )
+        if not file_path:
+            return
+
+        try:
+            parsed = extract_cpfs_from_file(file_path)
+        except Exception as exc:
+            messagebox.showerror("Erro ao ler arquivo", str(exc), parent=self.root)
+            return
+
+        cpfs = parsed["cpfs"]
+        if not cpfs:
+            messagebox.showwarning(
+                "Nenhum CPF encontrado",
+                f"O arquivo tem {parsed['total_valores']} valor(es) no campo "
+                f"'{IMPORT_FIELD_NAME}', mas nenhum com 11 dígitos (CPF).",
+                parent=self.root,
+            )
+            return
+
+        summary = (
+            f"Arquivo: {Path(file_path).name}\n"
+            f"Campo '{IMPORT_FIELD_NAME}': {parsed['total_valores']} valor(es) lido(s)\n"
+            f"CPFs válidos (únicos): {len(cpfs)}\n"
+        )
+        if parsed["ignorados"]:
+            summary += (
+                f"Valores ignorados (não são CPF de 11 dígitos): {parsed['ignorados']}\n"
+            )
+        summary += (
+            "\nImportar esses CPFs como pendentes para exibirem o popup dos Termos de Uso?"
+            f"{self._environment_confirm_suffix()}"
+        )
+
+        if not messagebox.askyesno("Confirmar importação", summary, parent=self.root):
+            return
+
+        try:
+            result = import_cpfs(self._get_connection(), cpfs)
+        except Exception as exc:
+            messagebox.showerror("Erro ao importar CPFs", str(exc), parent=self.root)
+            return
+
+        self.refresh(silent=True)
+        messagebox.showinfo(
+            "Importação concluída",
+            f"CPFs únicos no arquivo: {result['total']}\n"
+            f"Inseridos como pendentes: {result['inseridos']}\n"
+            f"Já cadastrados (ignorados): {result['ja_existentes']}",
+            parent=self.root,
         )
 
     def add_cpf_dialog(self) -> None:
